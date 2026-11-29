@@ -247,10 +247,17 @@ public extension Model {
 
     // MARK: - Image Generation
     
+    @available(*, deprecated, message: "dall-e-2 was shut down. Use Model.gpt_image_2_5_sunburst or Model.gpt_image_2_5_flare.")
     static let dall_e_2 = "dall-e-2"
+    @available(*, deprecated, message: "dall-e-3 was shut down. Use Model.gpt_image_2_5_sunburst or Model.gpt_image_2_5_flare.")
     static let dall_e_3 = "dall-e-3"
+    @available(*, deprecated, message: "gpt-image-1 was shut down. Use Model.gpt_image_2_5_sunburst or Model.gpt_image_2_5_flare.")
     static let gpt_image_1 = "gpt-image-1"
+    static let gpt_image_1_mini = "gpt-image-1-mini"
     static let gpt_image_1_5 = "gpt-image-1.5"
+    static let gpt_image_2 = "gpt-image-2"
+    static let gpt_image_2_5_sunburst = "gpt-image-2.5-sunburst"
+    static let gpt_image_2_5_flare = "gpt-image-2.5-flare"
 
     // MARK: - Fine Tunes
     
@@ -274,12 +281,15 @@ public extension Model {
     
     // MARK: - Moderations
     
-    /// Almost as capable as the latest model, but slightly older.
+    @available(*, deprecated, message: "text-moderation-stable was shut down. Use Model.omniModerationLatest.")
     static let textModerationStable = "text-moderation-stable"
-    /// Most capable moderation model. Accuracy will be slightly higher than the stable model.
+    /// Shut down on October 27, 2025. Superseded by Omni Moderation.
+    @available(*, deprecated, message: "text-moderation-latest was shut down. Use Model.omniModerationLatest.")
     static let textModerationLatest = "text-moderation-latest"
+    @available(*, deprecated, message: "text-moderation-007 was shut down. Use Model.omniModerationLatest.")
     static let moderation = "text-moderation-007"
     static let omniModerationLatest = "omni-moderation-latest"
+    static let omniModeration20240926 = "omni-moderation-2024-09-26"
     
     // MARK: - Tool-specific models
     // Models to support specific built-in tools.
