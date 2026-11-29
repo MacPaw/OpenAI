@@ -8,6 +8,10 @@ Compatibility promise: the public API is additive-only. Anything `public` is dep
 
 ### Added
 - `illicit` and `illicit/violent` on `ModerationsResult.Moderation.Categories` and `CategoryScores` (optional: `nil` for older moderation models or `null`), with the matching `CodingKeys` cases. `category_applied_input_types` is not modeled yet ([#489](https://github.com/MacPaw/OpenAI/issues/489)).
+- `Model.gpt_image_1_mini`, `Model.gpt_image_2`, `Model.gpt_image_2_5_sunburst`, `Model.gpt_image_2_5_flare` and `Model.omniModeration20240926` ([#488](https://github.com/MacPaw/OpenAI/issues/488)).
+
+### Deprecated
+- `Model.gpt_image_1`, `Model.dall_e_2` and `Model.dall_e_3` refer to models OpenAI shut down. Use `Model.gpt_image_2_5_sunburst` or `Model.gpt_image_2_5_flare`. For the shut-down `Model.textModerationStable`, `Model.textModerationLatest` and `Model.moderation` models, use `Model.omniModerationLatest` ([#488](https://github.com/MacPaw/OpenAI/issues/488)).
 
 ### Fixed
 - Iterating `ModerationsResult.Moderation.Categories` or `CategoryScores` crashed at runtime (`CategoryScores` iterated as `(String, Bool)` over `Double` values, through `Mirror` and a forced cast). Both now yield their real values explicitly; `CategoryScores.makeIterator()` is now `IndexingIterator<[(String, Double)]>` (accepted API break, see the API breakage allowlist) ([#505](https://github.com/MacPaw/OpenAI/pull/505)).
