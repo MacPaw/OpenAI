@@ -62,6 +62,12 @@ This repository contains Swift community-maintained implementation over [OpenAI]
         - [List Files](#list-files)
         - [Delete File](#delete-file)
         - [Retrieve File Content](#retrieve-file-content)
+    - [Batch](#batch)
+        - [Create Batch](#create-batch)
+        - [Retrieve Batch](#retrieve-batch)
+        - [List Batches](#list-batches)
+        - [Cancel Batch](#cancel-batch)
+        - [Submit and Wait for a Batch](#submit-and-wait-for-a-batch)
     - [Utilities](#utilities)
 - [Support for other providers: Gemini, DeepSeek, Perplexity, OpenRouter, etc.](#support-for-other-providers)
 - [Example Project](#example-project)
@@ -1517,6 +1523,94 @@ Returns a response containing the contents of the specified file, as `Data`.
 ```swift
 let data = try await openAI.files.content(id: "file-abc123")
 ```
+
+### Batch
+
+Create large batches of API requests to run asynchronously.
+
+Use the `batches` variable on `OpenAIProtocol` to call Batch API methods. Each method is available with a completion handler, with `async`/`await` and as a Combine publisher.
+
+```swift
+public protocol OpenAIProtocol {
+    // ...
+    var batches: BatchesEndpointProtocol { get }
+    // ...
+}
+```
+
+Review [Batch Documentation](https://platform.openai.com/docs/api-reference/batch) for more info.
+
+#### Create Batch
+
+Creates and executes a batch from an uploaded file of requests. Upload the requests as a JSONL file with the `batch` purpose first.
+
+```swift
+let file = try await openAI.files.create(query: CreateFileQuery(
+    purpose: "batch",
+    file: jsonlData,
+    fileName: "requests.jsonl",
+    contentType: "application/jsonl"
+))
+let batch = try await openAI.batches.create(query: .init(
+    inputFileId: file.id,
+    endpoint: .chatCompletions,
+    completionWindow: .twentyFourHours
+))
+```
+
+#### Retrieve Batch
+
+Retrieves a batch.
+
+```swift
+let batch = try await openAI.batches.retrieve(id: "batch_abc123")
+print(batch.status, batch.outputFileId ?? "no output yet")
+```
+
+#### List Batches
+
+List your organization's batches. Pass a `ListBatchesQuery` to page through the results.
+
+```swift
+let firstPage = try await openAI.batches.list()
+if firstPage.hasMore {
+    let nextPage = try await openAI.batches.list(query: .init(after: firstPage.lastId, limit: 100))
+}
+```
+
+#### Cancel Batch
+
+Cancels an in-progress batch. The batch will be in status `cancelling` for up to 10 minutes, before changing to `cancelled`, where it will have partial results (if any) available in the output file.
+
+```swift
+let batch = try await openAI.batches.cancel(id: "batch_abc123")
+```
+
+#### Submit and Wait for a Batch
+
+`submitBatch` encodes `BatchRequestLine`s as a JSONL file, uploads it and creates the batch. `waitForBatch` polls the batch until it finishes, then downloads its output and error files and decodes them with the client's `configuration.parsingOptions`, which is why it is a method of `OpenAI` rather than `OpenAIProtocol`.
+
+```swift
+let requests = questions.enumerated().map { index, question in
+    BatchRequestLine(
+        customId: "request-\(index)",
+        url: .chatCompletions,
+        body: ChatQuery(messages: [.user(.init(content: .string(question)))], model: .gpt4_o_mini)
+    )
+}
+let batch = try await openAI.submitBatch(requests, endpoint: .chatCompletions)
+
+let output = try await openAI.waitForBatch(id: batch.id)
+for line in output.outputLines {
+    let result = try line.response?.decodeBody(as: ChatResult.self)
+    print(line.customId, result?.choices.first?.message.content ?? "")
+}
+for line in output.errorLines {
+    print(line.customId, line.error?.message ?? "status \(line.response?.statusCode ?? 0)")
+}
+```
+
+The output line order may not match the input line order, so match results to requests by `customId`. Requests that failed are in `errorLines`, not `outputLines`. An expired or cancelled batch still returns the results it has; a `failed` batch throws `BatchWaitError.failed`, and passing a `timeout` throws `BatchWaitError.timedOut` when it runs out.
 
 ### Utilities
 
