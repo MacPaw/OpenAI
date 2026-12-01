@@ -16,6 +16,7 @@ public protocol OpenAIModern: OpenAIAsync {}
 public protocol OpenAIProtocol: OpenAIModern {
     var responses: ResponsesEndpointProtocol { get }
     var files: FilesEndpointProtocol { get }
+    var batches: BatchesEndpointProtocol { get }
 
     /**
      This function sends an images query to the OpenAI API and retrieves generated images in response. The Images Generation API enables you to create various images or graphics using OpenAI's powerful deep learning models.
