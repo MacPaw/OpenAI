@@ -6,15 +6,20 @@ Compatibility promise: the public API is additive-only. Anything `public` is dep
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-13
+
+**Breaking changes in moderation results.** Iterating `ModerationsResult.Moderation.CategoryScores` now yields `(String, Double)`. Update explicit `(String, Bool)` annotations and any code that consumes scores as flags. For Boolean flags, iterate `Categories`. Exhaustive switches over `Categories.CodingKeys` or `CategoryScores.CodingKeys` must handle the new `.illicit` and `.illicitViolent` cases. ([#505](https://github.com/MacPaw/OpenAI/pull/505))
+
 ### Added
-- `AnyJSONDocument.null`, a public value for an explicit JSON `null`.
-- `illicit` and `illicit/violent` on `ModerationsResult.Moderation.Categories` and `CategoryScores` (optional: `nil` for older moderation models or `null`), with the matching `CodingKeys` cases. `category_applied_input_types` is not modeled yet ([#489](https://github.com/MacPaw/OpenAI/issues/489)).
+- `AnyJSONDocument.null` represents an explicit JSON `null`. ([#503](https://github.com/MacPaw/OpenAI/pull/503))
+- Moderation categories and scores now include `illicit` and `illicit/violent`. Both are optional for models that omit them or return `null`. Support for `category_applied_input_types` is tracked in [#489](https://github.com/MacPaw/OpenAI/issues/489). ([#505](https://github.com/MacPaw/OpenAI/pull/505))
+- In Demo, open **Misc → Audio → Transcribe** to select a recording, choose a model, and copy the resulting transcript. ([#460](https://github.com/MacPaw/OpenAI/pull/460))
 
 ### Fixed
-- `AnyJSONDocument` now encodes decoded JSON `null` as `null` and `Decimal` values as JSON numbers, preserving decoded tool schemas when they are sent back to the API.
-- JSON values compare and hash correctly for doubles, nested objects and arrays; decoding supports numbers outside the range of `Decimal`.
-- Iterating `ModerationsResult.Moderation.Categories` or `CategoryScores` crashed at runtime (`CategoryScores` iterated as `(String, Bool)` over `Double` values, through `Mirror` and a forced cast). Both now yield their real values explicitly; `CategoryScores.makeIterator()` is now `IndexingIterator<[(String, Double)]>` (accepted API break, see the API breakage allowlist) ([#505](https://github.com/MacPaw/OpenAI/pull/505)).
-- `APIError` now decodes a numeric `code`, as sent by `llama.cpp` server, as its string form instead of failing to decode the error.
+- Iterating moderation categories and scores now returns their values without crashing. ([#505](https://github.com/MacPaw/OpenAI/pull/505))
+- `APIError` decodes a numeric `code` from providers such as `llama.cpp` as a string. ([#502](https://github.com/MacPaw/OpenAI/pull/502))
+- `AnyJSONDocument` preserves decoded `null` values and encodes `Decimal` values as JSON numbers when sending tool schemas back to the API. JSON values now compare and hash correctly for doubles, nested objects and arrays. Decoding also supports numbers outside the range of `Decimal`. ([#503](https://github.com/MacPaw/OpenAI/pull/503))
+- The README’s MCP examples now use the Responses API. Its table of contents links to the MCP examples and other previously missing sections. ([#436](https://github.com/MacPaw/OpenAI/pull/436)) ([#511](https://github.com/MacPaw/OpenAI/pull/511)) ([#512](https://github.com/MacPaw/OpenAI/pull/512))
 
 ## [0.6.1] - 2026-11-15
 
@@ -145,7 +150,8 @@ Compatibility promise: the public API is additive-only. Anything `public` is dep
 
 Older releases are documented on the [GitHub Releases](https://github.com/MacPaw/OpenAI/releases) page.
 
-[Unreleased]: https://github.com/MacPaw/OpenAI/compare/0.6.1...HEAD
+[Unreleased]: https://github.com/MacPaw/OpenAI/compare/0.7.0...HEAD
+[0.7.0]: https://github.com/MacPaw/OpenAI/compare/0.6.1...0.7.0
 [0.6.1]: https://github.com/MacPaw/OpenAI/compare/0.6.0...0.6.1
 [0.6.0]: https://github.com/MacPaw/OpenAI/compare/0.5.3...0.6.0
 [0.5.3]: https://github.com/MacPaw/OpenAI/compare/0.5.2...0.5.3
