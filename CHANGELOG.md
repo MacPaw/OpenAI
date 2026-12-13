@@ -2,7 +2,7 @@
 
 All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-Compatibility promise: the public API is additive-only. Anything `public` is deprecated before it is removed, and every pull request is compared with the latest release by `swift package diagnose-api-breaking-changes` in CI. See the *API stability* section of [CONTRIBUTING.md](CONTRIBUTING.md).
+Public API changes are additive by default. Public symbols are deprecated before removal. CI checks API changes against the latest release with `swift package diagnose-api-breaking-changes`. Unavoidable breaks must be allowlisted and ship in a minor release with migration guidance at the top of the release notes. See the *API stability* section of [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## [Unreleased]
 
@@ -12,13 +12,13 @@ Compatibility promise: the public API is additive-only. Anything `public` is dep
 
 ### Added
 - `AnyJSONDocument.null` represents an explicit JSON `null`. ([#503](https://github.com/MacPaw/OpenAI/pull/503))
-- Moderation categories and scores now include `illicit` and `illicit/violent`. Both are optional for models that omit them or return `null`. Support for `category_applied_input_types` is tracked in [#489](https://github.com/MacPaw/OpenAI/issues/489). ([#505](https://github.com/MacPaw/OpenAI/pull/505))
+- Moderation categories and scores now include `illicit` and `illicit/violent`. Both iterators omit these keys when the model omits the corresponding value or returns `null`. Support for `category_applied_input_types` is tracked in [#489](https://github.com/MacPaw/OpenAI/issues/489). ([#505](https://github.com/MacPaw/OpenAI/pull/505))
 - In Demo, open **Misc → Audio → Transcribe** to select a recording, choose a model, and copy the resulting transcript. ([#460](https://github.com/MacPaw/OpenAI/pull/460))
 
 ### Fixed
 - Iterating moderation categories and scores now returns their values without crashing. ([#505](https://github.com/MacPaw/OpenAI/pull/505))
-- `APIError` decodes a numeric `code` from providers such as `llama.cpp` as a string. ([#502](https://github.com/MacPaw/OpenAI/pull/502))
-- `AnyJSONDocument` preserves decoded `null` values and encodes `Decimal` values as JSON numbers when sending tool schemas back to the API. JSON values now compare and hash correctly for doubles, nested objects and arrays. Decoding also supports numbers outside the range of `Decimal`. ([#503](https://github.com/MacPaw/OpenAI/pull/503))
+- `APIError` decodes an integer `code` from providers such as `llama.cpp` as a string. ([#502](https://github.com/MacPaw/OpenAI/pull/502))
+- `AnyJSONDocument` preserves decoded `null` values and encodes `Decimal` values as JSON numbers when sending tool schemas back to the API. JSON values now compare and hash correctly for doubles, nested objects and arrays. When a JSON number falls outside the range of `Decimal`, the decoder tries `Double`. ([#503](https://github.com/MacPaw/OpenAI/pull/503))
 - The README’s MCP examples now use the Responses API. Its table of contents links to the MCP examples and other previously missing sections. ([#436](https://github.com/MacPaw/OpenAI/pull/436)) ([#511](https://github.com/MacPaw/OpenAI/pull/511)) ([#512](https://github.com/MacPaw/OpenAI/pull/512))
 
 ## [0.6.1] - 2026-11-15
