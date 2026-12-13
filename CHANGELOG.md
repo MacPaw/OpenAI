@@ -10,7 +10,7 @@ Compatibility promise: the public API is additive-only. Anything `public` is dep
 - `illicit` and `illicit/violent` on `ModerationsResult.Moderation.Categories` and `CategoryScores` (optional: `nil` for older moderation models or `null`), with the matching `CodingKeys` cases. `category_applied_input_types` is not modeled yet ([#489](https://github.com/MacPaw/OpenAI/issues/489)).
 
 ### Fixed
-- Cancelling a stream on Linux could crash the process during concurrent requests. The SDK now cancels the data task before invalidating its session ([#437](https://github.com/MacPaw/OpenAI/issues/437)).
+- Cancelling a stream on Linux could crash the process during concurrent requests. Streams now share a URL session on Linux, and cancellation stops only the affected task ([#437](https://github.com/MacPaw/OpenAI/issues/437)).
 - Iterating `ModerationsResult.Moderation.Categories` or `CategoryScores` crashed at runtime (`CategoryScores` iterated as `(String, Bool)` over `Double` values, through `Mirror` and a forced cast). Both now yield their real values explicitly; `CategoryScores.makeIterator()` is now `IndexingIterator<[(String, Double)]>` (accepted API break, see the API breakage allowlist) ([#505](https://github.com/MacPaw/OpenAI/pull/505)).
 - `APIError` now decodes a numeric `code`, as sent by `llama.cpp` server, as its string form instead of failing to decode the error.
 

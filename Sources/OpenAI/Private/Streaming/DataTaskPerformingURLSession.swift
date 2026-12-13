@@ -13,11 +13,16 @@ import FoundationNetworking
 
 final class DataTaskPerformingURLSession: Sendable, PerformableSession, InvalidatableSession {
     private let task: URLSessionDataTaskProtocol
-    private let urlSession: URLSessionProtocol
+    private let dedicatedSession: URLSessionProtocol?
     
     init(urlRequest: URLRequest, urlSession: URLSessionProtocol) {
         self.task = urlSession.dataTask(with: urlRequest)
-        self.urlSession = urlSession
+        self.dedicatedSession = urlSession
+    }
+
+    init(sharedSessionTask: URLSessionDataTaskProtocol) {
+        self.task = sharedSessionTask
+        self.dedicatedSession = nil
     }
     
     func performSession() {
@@ -25,12 +30,11 @@ final class DataTaskPerformingURLSession: Sendable, PerformableSession, Invalida
     }
     
     func invalidateAndCancel() {
-        // Let the cancelled transfer drain before the session releases its delegate.
         task.cancel()
-        urlSession.finishTasksAndInvalidate()
+        dedicatedSession?.finishTasksAndInvalidate()
     }
     
     func finishTasksAndInvalidate() {
-        urlSession.finishTasksAndInvalidate()
+        dedicatedSession?.finishTasksAndInvalidate()
     }
 }
