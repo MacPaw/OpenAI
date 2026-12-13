@@ -2,7 +2,7 @@
 
 All notable changes to this package are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-Public API changes are additive by default. Public symbols are deprecated before removal. CI checks API changes against the latest release with `swift package diagnose-api-breaking-changes`. Unavoidable breaks must be allowlisted and ship in a minor release with migration guidance at the top of the release notes. See the *API stability* section of [CONTRIBUTING.md](CONTRIBUTING.md).
+For the package’s compatibility policy, see [API stability](CONTRIBUTING.md#api-stability).
 
 ## [Unreleased]
 
