@@ -482,29 +482,13 @@ final class ModelResponseEventsStreamInterpreterTests: XCTestCase {
     }
 
     func testParsesCodeInterpreterCallCodeDelta() async throws {
-        let expectation = XCTestExpectation(description: "Code interpreter call code delta event received")
-        var receivedEvent: ResponseStreamEvent?
-
-        interpreter.setCallbackClosures { event in
-            Task {
-                await MainActor.run {
-                    receivedEvent = event
-                    expectation.fulfill()
-                }
-            }
-        } onError: { error in
-            XCTFail("Unexpected error received: \(error)")
-            expectation.fulfill()
-        }
-
-        let type = "response.code_interpreter_call_code.delta"
-        let json = #"{"type":"\#(type)","output_index":0,"item_id":"ci_1","delta":"print(1)","sequence_number":1}"#
-        interpreter.processData(Data("event: \(type)\ndata: \(json)\n\n".utf8))
-
-        await fulfillment(of: [expectation], timeout: 1.0)
+        let receivedEvent = try await parseEvent(
+            type: "response.code_interpreter_call_code.delta",
+            payload: ["output_index": 0, "item_id": "ci_1", "delta": "print(1)", "sequence_number": 1]
+        )
 
         guard case .codeInterpreterCall(.code(.delta(let event))) = receivedEvent else {
-            XCTFail("Expected .codeInterpreterCall(.code(.delta)), got \(String(describing: receivedEvent))")
+            XCTFail("Expected .codeInterpreterCall(.code(.delta)), got \(receivedEvent)")
             return
         }
         XCTAssertEqual(event.itemId, "ci_1")
@@ -512,29 +496,13 @@ final class ModelResponseEventsStreamInterpreterTests: XCTestCase {
     }
 
     func testParsesCodeInterpreterCallCodeDone() async throws {
-        let expectation = XCTestExpectation(description: "Code interpreter call code done event received")
-        var receivedEvent: ResponseStreamEvent?
-
-        interpreter.setCallbackClosures { event in
-            Task {
-                await MainActor.run {
-                    receivedEvent = event
-                    expectation.fulfill()
-                }
-            }
-        } onError: { error in
-            XCTFail("Unexpected error received: \(error)")
-            expectation.fulfill()
-        }
-
-        let type = "response.code_interpreter_call_code.done"
-        let json = #"{"type":"\#(type)","output_index":0,"item_id":"ci_1","code":"print(1)","sequence_number":1}"#
-        interpreter.processData(Data("event: \(type)\ndata: \(json)\n\n".utf8))
-
-        await fulfillment(of: [expectation], timeout: 1.0)
+        let receivedEvent = try await parseEvent(
+            type: "response.code_interpreter_call_code.done",
+            payload: ["output_index": 0, "item_id": "ci_1", "code": "print(1)", "sequence_number": 1]
+        )
 
         guard case .codeInterpreterCall(.code(.done(let event))) = receivedEvent else {
-            XCTFail("Expected .codeInterpreterCall(.code(.done)), got \(String(describing: receivedEvent))")
+            XCTFail("Expected .codeInterpreterCall(.code(.done)), got \(receivedEvent)")
             return
         }
         XCTAssertEqual(event.itemId, "ci_1")
@@ -542,60 +510,57 @@ final class ModelResponseEventsStreamInterpreterTests: XCTestCase {
     }
 
     func testParsesAudioTranscriptDelta() async throws {
-        let expectation = XCTestExpectation(description: "Audio transcript delta event received")
-        var receivedEvent: ResponseStreamEvent?
-
-        interpreter.setCallbackClosures { event in
-            Task {
-                await MainActor.run {
-                    receivedEvent = event
-                    expectation.fulfill()
-                }
-            }
-        } onError: { error in
-            XCTFail("Unexpected error received: \(error)")
-            expectation.fulfill()
-        }
-
-        let type = "response.audio.transcript.delta"
-        let json = #"{"type":"\#(type)","delta":"Hi","sequence_number":1}"#
-        interpreter.processData(Data("event: \(type)\ndata: \(json)\n\n".utf8))
-
-        await fulfillment(of: [expectation], timeout: 1.0)
+        let receivedEvent = try await parseEvent(
+            type: "response.audio.transcript.delta",
+            payload: ["delta": "Hi", "sequence_number": 1]
+        )
 
         guard case .audioTranscript(.delta(let event)) = receivedEvent else {
-            XCTFail("Expected .audioTranscript(.delta), got \(String(describing: receivedEvent))")
+            XCTFail("Expected .audioTranscript(.delta), got \(receivedEvent)")
             return
         }
         XCTAssertEqual(event.sequenceNumber, 1)
     }
 
     func testParsesAudioTranscriptDone() async throws {
-        let expectation = XCTestExpectation(description: "Audio transcript done event received")
-        var receivedEvent: ResponseStreamEvent?
+        let receivedEvent = try await parseEvent(
+            type: "response.audio.transcript.done",
+            payload: ["sequence_number": 1]
+        )
+
+        guard case .audioTranscript(.done(let event)) = receivedEvent else {
+            XCTFail("Expected .audioTranscript(.done), got \(receivedEvent)")
+            return
+        }
+        XCTAssertEqual(event.sequenceNumber, 1)
+    }
+
+    private func parseEvent(type: String, payload: [String: Any]) async throws -> ResponseStreamEvent {
+        let expectation = XCTestExpectation(description: "\(type) event received")
+        var result: Result<ResponseStreamEvent, Error>?
 
         interpreter.setCallbackClosures { event in
             Task {
                 await MainActor.run {
-                    receivedEvent = event
+                    result = .success(event)
                     expectation.fulfill()
                 }
             }
         } onError: { error in
-            XCTFail("Unexpected error received: \(error)")
-            expectation.fulfill()
+            Task {
+                await MainActor.run {
+                    result = .failure(error)
+                    expectation.fulfill()
+                }
+            }
         }
 
-        let type = "response.audio.transcript.done"
-        let json = #"{"type":"\#(type)","sequence_number":1}"#
+        let body = payload.merging(["type": type]) { _, new in new }
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: body), as: UTF8.self)
         interpreter.processData(Data("event: \(type)\ndata: \(json)\n\n".utf8))
 
         await fulfillment(of: [expectation], timeout: 1.0)
 
-        guard case .audioTranscript(.done(let event)) = receivedEvent else {
-            XCTFail("Expected .audioTranscript(.done), got \(String(describing: receivedEvent))")
-            return
-        }
-        XCTAssertEqual(event.sequenceNumber, 1)
+        return try XCTUnwrap(result, "No event or error received for \(type)").get()
     }
 }
