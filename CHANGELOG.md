@@ -8,6 +8,7 @@ Compatibility promise: the public API is additive-only. Anything `public` is dep
 
 ### Added
 - `AnyJSONDocument.null`, a public value for an explicit JSON `null`.
+- `ChatQuery.extraBody` and `CreateModelResponseQuery.extraBody` add top-level request properties, including for streaming. Matching standard properties are replaced, as with `extra_body` in the official Python SDK.
 - `illicit` and `illicit/violent` on `ModerationsResult.Moderation.Categories` and `CategoryScores` (optional: `nil` for older moderation models or `null`), with the matching `CodingKeys` cases. `category_applied_input_types` is not modeled yet ([#489](https://github.com/MacPaw/OpenAI/issues/489)).
 
 ### Fixed

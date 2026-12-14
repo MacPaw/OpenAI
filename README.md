@@ -71,6 +71,8 @@ This repository contains Swift community-maintained implementation over [OpenAI]
         - [Handle missing keys in responses](#handle-missing-keys-in-responses)
         - [Handle missing values in responses](#handle-missing-values-in-responses)
         - [What if a provider returns additional fields?](#what-if-a-provider-returns-additional-fields)
+    - [Additional request properties](#additional-request-properties)
+        - [Saving queries](#saving-queries)
 - [Example Project](#example-project)
 - [Contribution Guidelines](#contribution-guidelines)
 - [Links](#links)
@@ -1727,6 +1729,35 @@ Currently we handle such cases by simply adding additional fields to main model 
 
 * `reasoningContent` [Grok](https://docs.x.ai/docs/api-reference#chat-completions), [DeepSeek](https://api-docs.deepseek.com/api/create-chat-completion#responses)
 * `reasoning` [OpenRouter](https://openrouter.ai/docs/use-cases/reasoning-tokens#basic-usage-with-reasoning-tokens)
+
+### Additional request properties
+
+Use `extraBody` on `ChatQuery` or `CreateModelResponseQuery` to send JSON properties that the SDK does not model. Properties are added at the top level of the HTTP body, including for streaming requests. A key matching a standard property replaces that property's value; nested objects are replaced, not merged.
+
+```swift
+let query = ChatQuery(
+    messages: [.user(.init(content: .string("Hello")))],
+    model: "your-local-model",
+    extraBody: [
+        "chat_template_kwargs": AnyJSONDocument(["enable_thinking": false]),
+        "top_k": AnyJSONDocument(40)
+    ]
+)
+let result = try await openAI.chats(query: query)
+
+// The same extraBody is sent when using openAI.chatsStream(query: query).
+let responseQuery = CreateModelResponseQuery(
+    input: .textInput("Hello"),
+    model: "your-local-model",
+    extraBody: ["top_k": AnyJSONDocument(40)]
+)
+```
+
+Choose properties supported by your server. To send an explicit JSON `null`, use `AnyJSONDocument.null`, for example `extraBody: ["temperature": .null]`. Omitting a key and sending `null` are different operations. Keep the `stream` property consistent with the client method you call; overriding it through `extraBody` also overrides the value sent over HTTP.
+
+#### Saving queries
+
+`extraBody` is encoded into a request but is not restored when decoding a query. A JSON encode/decode round trip therefore does **not** preserve these properties. Save the `[String: AnyJSONDocument]` dictionary separately using `JSONEncoder`, restore it using `JSONDecoder`, and supply it as `extraBody` when constructing the query again.
 
 ## Example Project
 
