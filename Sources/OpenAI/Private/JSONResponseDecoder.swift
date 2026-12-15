@@ -10,7 +10,7 @@ import Foundation
 struct JSONResponseDecoder {
     let parsingOptions: ParsingOptions
     
-    func decodeResponseData<ResultType: Codable>(_ data: Data) throws -> ResultType {
+    func decodeResponseData<ResultType: Decodable>(_ data: Data) throws -> ResultType {
         let responseDecoder = JSONDecoder()
         responseDecoder.userInfo[.parsingOptions] = parsingOptions
         

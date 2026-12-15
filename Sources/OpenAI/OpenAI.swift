@@ -68,6 +68,7 @@ final public class OpenAI: OpenAIProtocol, @unchecked Sendable {
     public let configuration: Configuration
     public let responses: ResponsesEndpointProtocol
     public let files: FilesEndpointProtocol
+    public let batches: BatchesEndpointProtocol
 
     public convenience init(apiToken: String) {
         self.init(
@@ -162,6 +163,13 @@ final public class OpenAI: OpenAIProtocol, @unchecked Sendable {
         )
         
         self.files = FilesEndpoint(
+            client: client,
+            asyncClient: asyncClient,
+            combineClient: combineClient,
+            configuration: configuration
+        )
+
+        self.batches = BatchesEndpoint(
             client: client,
             asyncClient: asyncClient,
             combineClient: combineClient,
@@ -456,6 +464,20 @@ extension APIPath {
             .init(stringValue: "/files/\(fileId)/content")
         }
         
+        let stringValue: String
+    }
+
+    struct Batches {
+        static let batches = Batches(stringValue: "/batches")
+
+        static func batch(batchId: String) -> Batches {
+            .init(stringValue: "/batches/\(batchId)")
+        }
+
+        static func cancelBatch(batchId: String) -> Batches {
+            .init(stringValue: "/batches/\(batchId)/cancel")
+        }
+
         let stringValue: String
     }
 
