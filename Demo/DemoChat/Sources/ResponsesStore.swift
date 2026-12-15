@@ -421,8 +421,29 @@ public final class ResponsesStore: ObservableObject {
         } catch {
             print("=== OpenAI Request Error ===")
             print("Error: \(error)")
-            if let statusError = error as? OpenAIError {
-                print("OpenAI Error: \(statusError)")
+            if let openAIError = error as? OpenAIError {
+                print("OpenAI Error: \(openAIError)")
+
+                // Provide specific guidance for common errors
+                switch openAIError {
+                case .httpStatusError(let httpError):
+                    switch httpError.statusCode {
+                    case 400:
+                        print("❌ 400 Bad Request - This could be due to:")
+                        print("   • MCP tools not being supported by the current OpenAI API")
+                        print("   • Invalid tool configuration format")
+                        print("   • Unsupported model for the requested features")
+                        print("   • Try disabling MCP tools or using a different model")
+                    case 401:
+                        print("❌ 401 Unauthorized - Check your OpenAI API key")
+                    case 429:
+                        print("❌ 429 Rate Limited - Too many requests, try again later")
+                    default:
+                        print("❌ HTTP \(httpError.statusCode) - Unexpected error")
+                    }
+                default:
+                    break
+                }
             }
 
             // Check if it's an unhandled event error
@@ -430,24 +451,6 @@ public final class ResponsesStore: ObservableObject {
                case .unhandledResponseStreamEvent(let event) = storeError {
                 print("❌ Unhandled ResponseStreamEvent: \(event)")
                 print("Event type: \(type(of: event))")
-            }
-
-            // Provide specific guidance for common errors
-            if case .httpStatusError(let httpError)? = error as? OpenAIError {
-                switch httpError.statusCode {
-                case 400:
-                    print("❌ 400 Bad Request - This could be due to:")
-                    print("   • MCP tools not being supported by the current OpenAI API")
-                    print("   • Invalid tool configuration format")
-                    print("   • Unsupported model for the requested features")
-                    print("   • Try disabling MCP tools or using a different model")
-                case 401:
-                    print("❌ 401 Unauthorized - Check your OpenAI API key")
-                case 429:
-                    print("❌ 429 Rate Limited - Too many requests, try again later")
-                default:
-                    print("❌ HTTP \(httpError.statusCode) - Unexpected error")
-                }
             }
             print("===========================")
             throw error
