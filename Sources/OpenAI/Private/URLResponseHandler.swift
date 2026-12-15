@@ -48,7 +48,7 @@ struct URLResponseHandler {
     /// isn't the result type still falls back to an API or Gemini error.
     private func interceptAndValidate(response: URLResponse?, urlRequest: URLRequest, error: Error?, responseData data: Data?) throws -> Data {
         let intercepted = intercept(response: response, data: data, request: urlRequest)
-        if let error, (error as? URLError)?.code == .cancelled || error is CancellationError {
+        if let error, error.isCancellation {
             throw error
         }
         

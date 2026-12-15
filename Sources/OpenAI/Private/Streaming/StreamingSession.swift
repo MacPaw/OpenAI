@@ -62,29 +62,30 @@ final class StreamingSession<Interpreter: StreamInterpreter>: NSObject, Identifi
     func urlSession(_ session: any URLSessionProtocol, task: any URLSessionTaskProtocol, didCompleteWithError error: (any Error)?) {
         executionSerializer.dispatch {
             defer { self.errorData.removeAll() }
-            if (error as? URLError)?.code == .cancelled && !self.exceededErrorBodyLimit {
+            guard let httpResponse = self.errorResponse else {
                 self.onComplete?(self, error)
                 return
             }
-            if let httpResponse = self.errorResponse {
-                let original: (response: URLResponse?, data: Data?) = (httpResponse, self.errorData)
-                let intercepted = self.middlewares.reduce(original) { current, middleware in
-                    middleware.intercept(response: current.response, request: self.urlRequest, data: current.data)
-                }
-                // The status was already checked before middleware ran, and the collected body isn't a stream, so
-                // this stays a failure even if a middleware rewrites the status below 400.
-                let resolvedError = OpenAIError.httpStatusError(HTTPResponseErrorDetails(
-                    response: (intercepted.response as? HTTPURLResponse) ?? httpResponse,
-                    body: self.errorData,
-                    isBodyTruncated: self.exceededErrorBodyLimit,
-                    underlyingError: self.exceededErrorBodyLimit ? nil : error,
-                    decodingBody: intercepted.data
-                ))
-                self.onProcessingError?(self, resolvedError)
-                self.onComplete?(self, resolvedError)
+            // Hitting the error body limit cancels the task from here; any other cancellation came from the caller.
+            if let error, error.isCancellation, !self.exceededErrorBodyLimit {
+                self.onComplete?(self, error)
                 return
             }
-            self.onComplete?(self,error)
+            let original: (response: URLResponse?, data: Data?) = (httpResponse, self.errorData)
+            let intercepted = self.middlewares.reduce(original) { current, middleware in
+                middleware.intercept(response: current.response, request: self.urlRequest, data: current.data)
+            }
+            // The status was already checked before middleware ran, and the collected body isn't a stream, so
+            // this stays a failure even if a middleware rewrites the status below 400.
+            let resolvedError = OpenAIError.httpStatusError(HTTPResponseErrorDetails(
+                response: (intercepted.response as? HTTPURLResponse) ?? httpResponse,
+                body: self.errorData,
+                isBodyTruncated: self.exceededErrorBodyLimit,
+                underlyingError: self.exceededErrorBodyLimit ? nil : error,
+                decodingBody: intercepted.data
+            ))
+            self.onProcessingError?(self, resolvedError)
+            self.onComplete?(self, resolvedError)
         }
     }
 
