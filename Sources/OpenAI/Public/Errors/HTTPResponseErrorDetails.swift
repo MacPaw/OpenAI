@@ -8,7 +8,7 @@ import FoundationNetworking
 /// Describes an HTTP status code of 400 or higher, including for streaming requests. It is never thrown on
 /// its own: the SDK throws it as the payload of ``OpenAIError/httpStatusError(_:)``, so catch `OpenAIError`
 /// and match that case.
-public struct HTTPResponseError: Sendable {
+public struct HTTPResponseErrorDetails: Sendable {
     public let response: HTTPURLResponse
     public var statusCode: Int { response.statusCode }
 

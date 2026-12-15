@@ -70,7 +70,7 @@ struct URLResponseHandler {
             return
         }
         
-        throw OpenAIError.httpStatusError(HTTPResponseError(
+        throw OpenAIError.httpStatusError(HTTPResponseErrorDetails(
             response: httpResponse,
             body: body ?? Data(),
             isBodyTruncated: false,

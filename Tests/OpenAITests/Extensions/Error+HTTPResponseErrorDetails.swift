@@ -3,7 +3,7 @@ import Foundation
 
 extension Error {
     /// The payload of `OpenAIError.httpStatusError`, or `nil` for any other error.
-    var httpResponseError: HTTPResponseError? {
+    var httpResponseErrorDetails: HTTPResponseErrorDetails? {
         guard case .httpStatusError(let httpError)? = self as? OpenAIError else {
             return nil
         }

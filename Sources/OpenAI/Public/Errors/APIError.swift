@@ -18,7 +18,7 @@ public enum OpenAIError: DescribedError {
     case statusError(response: HTTPURLResponse, statusCode: Int)
 
     /// The server responded with an HTTP status of 400 or higher, for a streaming or a non-streaming request.
-    case httpStatusError(HTTPResponseError)
+    case httpStatusError(HTTPResponseErrorDetails)
 
     public var errorDescription: String? {
         switch self {

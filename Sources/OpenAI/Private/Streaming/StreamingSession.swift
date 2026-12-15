@@ -73,7 +73,7 @@ final class StreamingSession<Interpreter: StreamInterpreter>: NSObject, Identifi
                 }
                 // The status was already checked before middleware ran, and the collected body isn't a stream, so
                 // this stays a failure even if a middleware rewrites the status below 400.
-                let resolvedError = OpenAIError.httpStatusError(HTTPResponseError(
+                let resolvedError = OpenAIError.httpStatusError(HTTPResponseErrorDetails(
                     response: (intercepted.response as? HTTPURLResponse) ?? httpResponse,
                     body: self.errorData,
                     isBodyTruncated: self.exceededErrorBodyLimit,
@@ -92,7 +92,7 @@ final class StreamingSession<Interpreter: StreamInterpreter>: NSObject, Identifi
         executionSerializer.dispatch {
             if self.errorResponse != nil {
                 guard !self.exceededErrorBodyLimit else { return }
-                let remaining = HTTPResponseError.maximumBodyByteCount - self.errorData.count
+                let remaining = HTTPResponseErrorDetails.maximumBodyByteCount - self.errorData.count
                 self.errorData.append(data.prefix(remaining))
                 if data.count > remaining {
                     self.exceededErrorBodyLimit = true

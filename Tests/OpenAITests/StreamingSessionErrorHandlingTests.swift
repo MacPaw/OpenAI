@@ -74,7 +74,7 @@ final class StreamingSessionErrorHandlingTests: XCTestCase {
         XCTAssertEqual(receivedContentCount, 0, "Error body must not be fed to the SSE interpreter")
         XCTAssertEqual(processingErrors.count, 1)
 
-        let failure = try XCTUnwrap(processingErrors.first?.httpResponseError)
+        let failure = try XCTUnwrap(processingErrors.first?.httpResponseErrorDetails)
         let apiErrorResponse = try XCTUnwrap(failure.apiError as? APIErrorResponse)
         XCTAssertEqual(failure.statusCode, 400)
         XCTAssertEqual(failure.body, errorBody)
@@ -83,7 +83,7 @@ final class StreamingSessionErrorHandlingTests: XCTestCase {
         XCTAssertEqual(apiErrorResponse.error.code, "model_not_found")
 
         let completionError = try XCTUnwrap(completionErrors.first ?? nil)
-        XCTAssertTrue(completionError.httpResponseError != nil)
+        XCTAssertTrue(completionError.httpResponseErrorDetails != nil)
     }
 
     func testUnsupportedBodyIsPreservedInHTTPError() throws {
@@ -100,7 +100,7 @@ final class StreamingSessionErrorHandlingTests: XCTestCase {
         streamingSession.urlSession(urlSessionFactory.urlSession, task: dataTask, didCompleteWithError: nil)
 
         XCTAssertEqual(processingErrors.count, 1)
-        let error = try XCTUnwrap(processingErrors.first?.httpResponseError)
+        let error = try XCTUnwrap(processingErrors.first?.httpResponseErrorDetails)
         XCTAssertEqual(error.statusCode, 400)
         XCTAssertEqual(error.body, Data("not json".utf8))
         XCTAssertNil(error.apiError)
@@ -123,7 +123,7 @@ final class StreamingSessionErrorHandlingTests: XCTestCase {
         streamingSession.urlSession(urlSessionFactory.urlSession, task: task, didCompleteWithError: nil)
 
         assertStatusError(403)
-        let error = try XCTUnwrap(processingErrors.first?.httpResponseError)
+        let error = try XCTUnwrap(processingErrors.first?.httpResponseErrorDetails)
         XCTAssertEqual(error.body, body)
         XCTAssertEqual(error.response.value(forHTTPHeaderField: "Retry-After"), "600")
         XCTAssertFalse(error.isBodyTruncated)
@@ -153,7 +153,7 @@ final class StreamingSessionErrorHandlingTests: XCTestCase {
         streamingSession.urlSession(urlSessionFactory.urlSession, task: dataTask, didCompleteWithError: nil)
 
         XCTAssertEqual(processingErrors.count, 1)
-        let error = try XCTUnwrap(processingErrors.first?.httpResponseError)
+        let error = try XCTUnwrap(processingErrors.first?.httpResponseErrorDetails)
         XCTAssertTrue(error.isBodyTruncated)
         XCTAssertEqual(error.body.count, 256 * 1024)
     }
@@ -235,7 +235,7 @@ final class StreamingSessionErrorHandlingTests: XCTestCase {
 
         XCTAssertEqual(transformation.interceptedResponses.first?.data, Data("original".utf8))
         XCTAssertEqual(recorder.interceptedResponses.first?.data, body)
-        let error = try XCTUnwrap(processingErrors.first?.httpResponseError)
+        let error = try XCTUnwrap(processingErrors.first?.httpResponseErrorDetails)
         XCTAssertEqual(error.body, Data("original".utf8))
         let decoded = try XCTUnwrap(error.apiError as? APIErrorResponse)
         XCTAssertEqual(decoded.error.message, "Transformed")
@@ -259,7 +259,7 @@ final class StreamingSessionErrorHandlingTests: XCTestCase {
 
         streamingSession.urlSession(urlSessionFactory.urlSession, task: task, didCompleteWithError: nil)
 
-        let error = try XCTUnwrap(processingErrors.first?.httpResponseError)
+        let error = try XCTUnwrap(processingErrors.first?.httpResponseErrorDetails)
         XCTAssertTrue(error.response === rewritten)
         XCTAssertEqual(error.response.value(forHTTPHeaderField: "Retry-After"), "7")
     }
@@ -275,8 +275,8 @@ final class StreamingSessionErrorHandlingTests: XCTestCase {
         streamingSession.urlSession(urlSessionFactory.urlSession, task: task, didCompleteWithError: URLError(.networkConnectionLost))
 
         XCTAssertEqual(recorder.interceptedResponses.first?.data, partialBody)
-        XCTAssertEqual(processingErrors.first?.httpResponseError?.body, partialBody)
-        XCTAssertEqual((processingErrors.first?.httpResponseError?.underlyingError as? URLError)?.code, .networkConnectionLost)
+        XCTAssertEqual(processingErrors.first?.httpResponseErrorDetails?.body, partialBody)
+        XCTAssertEqual((processingErrors.first?.httpResponseErrorDetails?.underlyingError as? URLError)?.code, .networkConnectionLost)
         assertStatusError(503)
     }
 
@@ -307,7 +307,7 @@ final class StreamingSessionErrorHandlingTests: XCTestCase {
 
         XCTAssertEqual(task.cancelCallCount, 0)
         XCTAssertEqual(recorder.interceptedResponses.first?.data?.count, 256 * 1024)
-        XCTAssertEqual(processingErrors.first?.httpResponseError?.isBodyTruncated, false)
+        XCTAssertEqual(processingErrors.first?.httpResponseErrorDetails?.isBodyTruncated, false)
         assertStatusError(400)
     }
 
@@ -325,8 +325,8 @@ final class StreamingSessionErrorHandlingTests: XCTestCase {
         XCTAssertEqual(task.cancelCallCount, 1)
         XCTAssertEqual(recorder.interceptedResponses.first?.data?.count, 256 * 1024)
         XCTAssertEqual(recorder.interceptedResponses.first?.data?.last, 0x62)
-        XCTAssertEqual(processingErrors.first?.httpResponseError?.isBodyTruncated, true)
-        XCTAssertNil(processingErrors.first?.httpResponseError?.underlyingError)
+        XCTAssertEqual(processingErrors.first?.httpResponseErrorDetails?.isBodyTruncated, true)
+        XCTAssertNil(processingErrors.first?.httpResponseErrorDetails?.underlyingError)
         assertStatusError(400)
     }
 
@@ -347,8 +347,8 @@ final class StreamingSessionErrorHandlingTests: XCTestCase {
     private func assertStatusError(_ expected: Int, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertEqual(processingErrors.count, 1, file: file, line: line)
         XCTAssertEqual(completionErrors.count, 1, file: file, line: line)
-        guard let error = processingErrors.first?.httpResponseError,
-              let completionError = (completionErrors.first ?? nil)?.httpResponseError
+        guard let error = processingErrors.first?.httpResponseErrorDetails,
+              let completionError = (completionErrors.first ?? nil)?.httpResponseErrorDetails
         else {
             return XCTFail("Expected HTTP status error", file: file, line: line)
         }

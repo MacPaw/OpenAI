@@ -396,7 +396,7 @@ class OpenAITests: XCTestCase {
         urlSession.dataTask = .errorResponse(statusCode: 400, data: body)
 
         let openAIError: OpenAIError = try await XCTExpectError { try await openAI.audioCreateSpeech(query: query) }
-        let error = try XCTUnwrap(openAIError.httpResponseError)
+        let error = try XCTUnwrap(openAIError.httpResponseErrorDetails)
         XCTAssertEqual(error.statusCode, 400)
         XCTAssertEqual((error.apiError as? APIErrorResponse)?.error.message, "Invalid voice")
     }

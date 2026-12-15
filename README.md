@@ -137,7 +137,7 @@ Use `.relaxed` parsing option on Configuration, or see more details on the topic
 ### HTTP failures
 
 HTTP responses with status 400 or higher throw `OpenAIError.httpStatusError` for both
-streaming and non-streaming requests. Its `HTTPResponseError` payload describes the
+streaming and non-streaming requests. Its `HTTPResponseErrorDetails` payload describes the
 failure; it is never thrown on its own, so catch `OpenAIError` and match the case.
 No middleware is required to inspect it:
 

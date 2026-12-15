@@ -202,7 +202,7 @@ class FilesEndpointTests: XCTestCase {
         }
     }
 
-    func testContentThrowsHTTPResponseErrorForNonAPIErrorBody() async throws {
+    func testContentThrowsHTTPStatusErrorForNonAPIErrorBody() async throws {
         urlSession.dataTask = .errorResponse(statusCode: 502, data: Data("<html>Bad Gateway</html>".utf8))
 
         do {
@@ -227,7 +227,7 @@ class FilesEndpointTests: XCTestCase {
         wait(for: [expectation], timeout: 1)
 
         XCTAssertThrowsError(try result.value?.get()) { error in
-            XCTAssertTrue(error.httpResponseError?.apiError is APIErrorResponse, "Expected OpenAIError.httpStatusError with an APIErrorResponse, got \(error)")
+            XCTAssertTrue(error.httpResponseErrorDetails?.apiError is APIErrorResponse, "Expected OpenAIError.httpStatusError with an APIErrorResponse, got \(error)")
         }
     }
 
@@ -273,7 +273,7 @@ class FilesEndpointTests: XCTestCase {
         urlSession.dataTask = .errorResponse(statusCode: 400, data: Self.downloadNotAllowedBody)
 
         XCTAssertThrowsError(try awaitPublisher(openAI.files.content(id: "file-abc123"))) { error in
-            XCTAssertTrue(error.httpResponseError?.apiError is APIErrorResponse, "Expected OpenAIError.httpStatusError with an APIErrorResponse, got \(error)")
+            XCTAssertTrue(error.httpResponseErrorDetails?.apiError is APIErrorResponse, "Expected OpenAIError.httpStatusError with an APIErrorResponse, got \(error)")
         }
     }
 

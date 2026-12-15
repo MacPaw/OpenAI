@@ -45,7 +45,7 @@ final class JSONResponseStatusTests: XCTestCase {
         wait(for: [expectation], timeout: 1)
 
         XCTAssertThrowsError(try result.value?.get()) { error in
-            guard let httpError = error.httpResponseError, let apiError = httpError.apiError as? APIErrorResponse else {
+            guard let httpError = error.httpResponseErrorDetails, let apiError = httpError.apiError as? APIErrorResponse else {
                 return XCTFail("Expected OpenAIError.httpStatusError with an APIErrorResponse, got \(error)")
             }
             XCTAssertEqual(httpError.statusCode, 400)
@@ -54,7 +54,7 @@ final class JSONResponseStatusTests: XCTestCase {
         }
     }
 
-    func testAsyncChatsThrowsHTTPResponseErrorForHTMLBody() async throws {
+    func testAsyncChatsThrowsHTTPStatusErrorForHTMLBody() async throws {
         urlSession.dataTask = .errorResponse(statusCode: 502, data: Data("<html>Bad Gateway</html>".utf8))
 
         do {
@@ -67,7 +67,7 @@ final class JSONResponseStatusTests: XCTestCase {
         }
     }
 
-    func testCompletionChatsThrowsHTTPResponseErrorForHTMLBody() throws {
+    func testCompletionChatsThrowsHTTPStatusErrorForHTMLBody() throws {
         urlSession.dataTask = .errorResponse(statusCode: 502, data: Data("<html>Bad Gateway</html>".utf8))
 
         let expectation = expectation(description: "chats completes")
@@ -79,7 +79,7 @@ final class JSONResponseStatusTests: XCTestCase {
         wait(for: [expectation], timeout: 1)
 
         XCTAssertThrowsError(try result.value?.get()) { error in
-            guard let httpError = error.httpResponseError else {
+            guard let httpError = error.httpResponseErrorDetails else {
                 return XCTFail("Expected OpenAIError.httpStatusError, got \(error)")
             }
             XCTAssertEqual(httpError.statusCode, 502)
@@ -90,7 +90,7 @@ final class JSONResponseStatusTests: XCTestCase {
 
     /// `.relaxed` fills the missing `id`, `object`, and `model` strings, so this body decodes as `ChatResult`.
     /// A status of 400 must still be an error. `created` and `choices` are not filled by `.relaxed`.
-    func testRelaxedAsyncChatsThrowsHTTPResponseErrorForPartialBody() async throws {
+    func testRelaxedAsyncChatsThrowsHTTPStatusErrorForPartialBody() async throws {
         let openAI = makeOpenAI(parsingOptions: .relaxed)
         urlSession.dataTask = .errorResponse(statusCode: 400, data: Data(#"{"created":1,"choices":[]}"#.utf8))
 
@@ -140,7 +140,7 @@ final class JSONResponseStatusTests: XCTestCase {
         wait(for: [expectation], timeout: 1)
 
         XCTAssertThrowsError(try result.value?.get()) { error in
-            guard let httpError = error.httpResponseError else {
+            guard let httpError = error.httpResponseErrorDetails else {
                 return XCTFail("Expected OpenAIError.httpStatusError, got \(error)")
             }
             XCTAssertEqual(httpError.statusCode, 503)
@@ -167,7 +167,7 @@ final class JSONResponseStatusTests: XCTestCase {
 
     /// A single Gemini error object is not the array `JSONResponseErrorDecoder` accepts, and it is not an
     /// `APIErrorResponse` (`type` is required), so a 400 has no decoded `apiError`.
-    func testAsyncChatsThrowsHTTPResponseErrorForSingleGeminiErrorObject() async throws {
+    func testAsyncChatsThrowsHTTPStatusErrorForSingleGeminiErrorObject() async throws {
         let body = Data(#"{"error":{"code":400,"message":"Request contains an invalid argument.","status":"INVALID_ARGUMENT"}}"#.utf8)
         urlSession.dataTask = .errorResponse(statusCode: 400, data: body)
 
@@ -182,7 +182,7 @@ final class JSONResponseStatusTests: XCTestCase {
     }
 
     /// The status check reads the response a middleware returns, not the original one.
-    func testAsyncChatsThrowsHTTPResponseErrorForMiddlewareErrorStatus() async throws {
+    func testAsyncChatsThrowsHTTPStatusErrorForMiddlewareErrorStatus() async throws {
         let openAI = makeOpenAI(middlewares: [StatusOverrideMiddleware(statusCode: 503)])
         urlSession.dataTask = .successful(with: Data("<html>Unavailable</html>".utf8))
 
@@ -216,7 +216,7 @@ final class JSONResponseStatusTests: XCTestCase {
         urlSession.dataTask = .errorResponse(statusCode: 400, data: Self.apiErrorBody)
 
         XCTAssertThrowsError(try awaitPublisher(openAI.chats(query: chatQuery()))) { error in
-            guard let httpError = error.httpResponseError, let apiError = httpError.apiError as? APIErrorResponse else {
+            guard let httpError = error.httpResponseErrorDetails, let apiError = httpError.apiError as? APIErrorResponse else {
                 return XCTFail("Expected OpenAIError.httpStatusError with an APIErrorResponse, got \(error)")
             }
             XCTAssertEqual(httpError.statusCode, 400)
@@ -226,7 +226,7 @@ final class JSONResponseStatusTests: XCTestCase {
     }
 
     @MainActor
-    func testCombineChatsThrowsHTTPResponseErrorForHTMLBody() throws {
+    func testCombineChatsThrowsHTTPStatusErrorForHTMLBody() throws {
         let urlSession = URLSessionMockCombine()
         let openAI = OpenAI(
             configuration: .init(token: "foo", organizationIdentifier: "bar", timeoutInterval: 14),
@@ -236,7 +236,7 @@ final class JSONResponseStatusTests: XCTestCase {
         urlSession.dataTask = .errorResponse(statusCode: 502, data: Data("<html>Bad Gateway</html>".utf8))
 
         XCTAssertThrowsError(try awaitPublisher(openAI.chats(query: chatQuery()))) { error in
-            guard let httpError = error.httpResponseError else {
+            guard let httpError = error.httpResponseErrorDetails else {
                 return XCTFail("Expected OpenAIError.httpStatusError, got \(error)")
             }
             XCTAssertEqual(httpError.statusCode, 502)
