@@ -9,12 +9,22 @@ Compatibility promise: the public API is additive-only. Anything `public` is dep
 ### Added
 - `AnyJSONDocument.null`, a public value for an explicit JSON `null`.
 - `illicit` and `illicit/violent` on `ModerationsResult.Moderation.Categories` and `CategoryScores` (optional: `nil` for older moderation models or `null`), with the matching `CodingKeys` cases. `category_applied_input_types` is not modeled yet ([#489](https://github.com/MacPaw/OpenAI/issues/489)).
+- `OpenAIError.httpStatusError(HTTPResponseErrorDetails)`. Its `HTTPResponseErrorDetails` payload gives callers the HTTP response, the original body (at most 256 KiB, with a truncation flag), the decoded API error when there is one, and any error that interrupted reading the body, without needing a middleware. `HTTPResponseErrorDetails` is never thrown on its own ([#491](https://github.com/MacPaw/OpenAI/pull/491)).
+
+### Changed
+- A status of 400 or above now throws `OpenAIError.httpStatusError` for streaming, async, completion-handler and Combine requests, JSON and raw alike, instead of the decoded `APIErrorResponse` or `GeminiAPIErrorResponse`, or `OpenAIError.statusError`. Code that catches those types for an HTTP failure still compiles but no longer matches it; match `OpenAIError.httpStatusError` and read its `apiError` for the decoded API error instead. API errors sent inside a successful stream keep their existing types ([#491](https://github.com/MacPaw/OpenAI/pull/491)).
+- `OpenAIError` has a new case, `httpStatusError`, so an exhaustive `switch` over it needs to handle it ([#491](https://github.com/MacPaw/OpenAI/pull/491)).
+
+### Deprecated
+- `OpenAIError.statusError(response:statusCode:)`: it is no longer thrown. Use `OpenAIError.httpStatusError` instead ([#491](https://github.com/MacPaw/OpenAI/pull/491)).
 
 ### Fixed
 - `AnyJSONDocument` now encodes decoded JSON `null` as `null` and `Decimal` values as JSON numbers, preserving decoded tool schemas when they are sent back to the API.
 - JSON values compare and hash correctly for doubles, nested objects and arrays; decoding supports numbers outside the range of `Decimal`.
 - Iterating `ModerationsResult.Moderation.Categories` or `CategoryScores` crashed at runtime (`CategoryScores` iterated as `(String, Bool)` over `Double` values, through `Mirror` and a forced cast). Both now yield their real values explicitly; `CategoryScores.makeIterator()` is now `IndexingIterator<[(String, Double)]>` (accepted API break, see the API breakage allowlist) ([#505](https://github.com/MacPaw/OpenAI/pull/505)).
 - `APIError` now decodes a numeric `code`, as sent by `llama.cpp` server, as its string form instead of failing to decode the error.
+- A failed streaming response's body went through `interceptStreamingData`, the middleware hook for stream data, but never reached `intercept(response:request:data:)`, so a middleware couldn't see the failed response together with its body. The error body now skips the stream-data hook and reaches the response hook before it is decoded. A body chunk that crossed the 256 KiB limit was also appended in full before the limit was checked; it is now cut at the limit. Cancelling a stream while its error body was being read reported an HTTP failure; it now ends with the cancellation error ([#491](https://github.com/MacPaw/OpenAI/pull/491)).
+- `Demo`: the Responses screen's status-specific hints for 400, 401 and 429 never printed, because they read the status from `NSError.userInfo`, which the SDK doesn't set. They now read the status from `OpenAIError.httpStatusError` ([#491](https://github.com/MacPaw/OpenAI/pull/491)).
 
 ## [0.6.1] - 2026-11-15
 
