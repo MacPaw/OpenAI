@@ -9,7 +9,7 @@ import Foundation
 import OpenAPIRuntime
 
 /// Represents a model for querying the OpenAI API.
-public struct ResponseObject: Codable, Equatable, Sendable {
+public struct ResponseObject: Equatable, Sendable {
     public typealias Schemas = Components.Schemas
     public typealias ResponseProperties = Schemas.ResponseProperties
     public typealias IncompleteDetails = Schemas.Response.Value3Payload.IncompleteDetailsPayload
@@ -199,5 +199,141 @@ public struct ResponseObject: Codable, Equatable, Sendable {
         case truncation
         case usage
         case user
+    }
+}
+
+extension ResponseObject: Codable {
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.background = try container.decodeIfPresent(Bool.self, forKey: .background)
+        self.completedAt = try container.decodeIfPresent(Double.self, forKey: .completedAt)
+        self.conversation = try container.decodeIfPresent(Schemas.ResponseConversation.self, forKey: .conversation)
+        self.createdAt = try container.decode(Double.self, forKey: .createdAt)
+        self.error = try container.decodeIfPresent(Schemas.ResponseError.self, forKey: .error)
+        self.id = try container.decode(String.self, forKey: .id)
+        self.incompleteDetails = try container.decodeIfPresent(IncompleteDetails.self, forKey: .incompleteDetails)
+        self.instructions = try container.decodeIfPresent(Instructions.self, forKey: .instructions)
+        self.maxOutputTokens = try container.decodeIfPresent(Int.self, forKey: .maxOutputTokens)
+        self.maxToolCalls = try container.decodeIfPresent(Int.self, forKey: .maxToolCalls)
+        self.metadata = try container.decodeIfPresent([String: String].self, forKey: .metadata)
+        self.model = try container.decode(String.self, forKey: .model)
+        self.moderation = try container.decodeIfPresent(Schemas.Moderation.self, forKey: .moderation)
+        self.object = try container.decode(String.self, forKey: .object)
+        self.output = try container.decode([OutputItem].self, forKey: .output)
+        self.outputText = try container.decodeIfPresent(String.self, forKey: .outputText)
+        self.parallelToolCalls = try container.decode(Bool.self, forKey: .parallelToolCalls)
+        self.previousResponseId = try container.decodeIfPresent(String.self, forKey: .previousResponseId)
+        self.prompt = try container.decodeIfPresent(Schemas.Prompt.self, forKey: .prompt)
+        self.promptCacheDiagnostics = try container.decodeIfPresent(Schemas.PromptCacheDiagnostics.self, forKey: .promptCacheDiagnostics)
+        self.promptCacheKey = try container.decodeIfPresent(String.self, forKey: .promptCacheKey)
+        self.promptCacheOptions = try container.decodeIfPresent(Schemas.PromptCacheOptions.self, forKey: .promptCacheOptions)
+        self.promptCacheRetention = try container.decodeIfPresent(PromptCacheRetention.self, forKey: .promptCacheRetention)
+        self.reasoning = try container.decodeIfPresent(Schemas.Reasoning.self, forKey: .reasoning)
+        self.safetyIdentifier = try container.decodeIfPresent(String.self, forKey: .safetyIdentifier)
+        self.serviceTier = try container.decodeIfPresent(Schemas.ServiceTierResponses.self, forKey: .serviceTier)
+        self.status = try container.decodeIfPresent(Status.self, forKey: .status)
+        self.temperature = try container.decodeIfPresent(Double.self, forKey: .temperature)
+        self.text = try container.decodeIfPresent(Schemas.ResponseTextParam.self, forKey: .text)
+        self.toolChoice = try container.decode(Schemas.ToolChoiceParam.self, forKey: .toolChoice)
+        self.tools = try container.decode([Tool].self, forKey: .tools)
+        self.topLogprobs = try container.decodeIfPresent(Int.self, forKey: .topLogprobs)
+        self.topP = try container.decodeIfPresent(Double.self, forKey: .topP)
+        self.truncation = try container.decodeIfPresent(Truncation.self, forKey: .truncation)
+        if let usage = try container.decodeIfPresent(TolerantResponseUsage.self, forKey: .usage) {
+            self.usage = usage.makeSchemaUsage()
+        } else {
+            self.usage = nil
+        }
+        self.user = try container.decodeIfPresent(String.self, forKey: .user)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(background, forKey: .background)
+        try container.encodeIfPresent(completedAt, forKey: .completedAt)
+        try container.encodeIfPresent(conversation, forKey: .conversation)
+        try container.encode(createdAt, forKey: .createdAt)
+        try container.encodeIfPresent(error, forKey: .error)
+        try container.encode(id, forKey: .id)
+        try container.encodeIfPresent(incompleteDetails, forKey: .incompleteDetails)
+        try container.encodeIfPresent(instructions, forKey: .instructions)
+        try container.encodeIfPresent(maxOutputTokens, forKey: .maxOutputTokens)
+        try container.encodeIfPresent(maxToolCalls, forKey: .maxToolCalls)
+        try container.encodeIfPresent(metadata, forKey: .metadata)
+        try container.encode(model, forKey: .model)
+        try container.encodeIfPresent(moderation, forKey: .moderation)
+        try container.encode(object, forKey: .object)
+        try container.encode(output, forKey: .output)
+        try container.encodeIfPresent(outputText, forKey: .outputText)
+        try container.encode(parallelToolCalls, forKey: .parallelToolCalls)
+        try container.encodeIfPresent(previousResponseId, forKey: .previousResponseId)
+        try container.encodeIfPresent(prompt, forKey: .prompt)
+        try container.encodeIfPresent(promptCacheDiagnostics, forKey: .promptCacheDiagnostics)
+        try container.encodeIfPresent(promptCacheKey, forKey: .promptCacheKey)
+        try container.encodeIfPresent(promptCacheOptions, forKey: .promptCacheOptions)
+        try container.encodeIfPresent(promptCacheRetention, forKey: .promptCacheRetention)
+        try container.encodeIfPresent(reasoning, forKey: .reasoning)
+        try container.encodeIfPresent(safetyIdentifier, forKey: .safetyIdentifier)
+        try container.encodeIfPresent(serviceTier, forKey: .serviceTier)
+        try container.encodeIfPresent(status, forKey: .status)
+        try container.encodeIfPresent(temperature, forKey: .temperature)
+        try container.encodeIfPresent(text, forKey: .text)
+        try container.encode(toolChoice, forKey: .toolChoice)
+        try container.encode(tools, forKey: .tools)
+        try container.encodeIfPresent(topLogprobs, forKey: .topLogprobs)
+        try container.encodeIfPresent(topP, forKey: .topP)
+        try container.encodeIfPresent(truncation, forKey: .truncation)
+        try container.encodeIfPresent(usage, forKey: .usage)
+        try container.encodeIfPresent(user, forKey: .user)
+    }
+}
+
+/// Decodes `ResponseUsage` while letting `ParsingOptions` fill omitted input-token detail counts.
+/// The generated schema marks both counts required, so a compatible provider that sends only
+/// `cached_tokens` would otherwise fail the whole `ResponseObject`.
+private struct TolerantResponseUsage: Decodable {
+    var inputTokens: Int
+    var inputTokensDetails: InputTokensDetails
+    var outputTokens: Int
+    var outputTokensDetails: Components.Schemas.ResponseUsage.OutputTokensDetailsPayload
+    var totalTokens: Int
+
+    struct InputTokensDetails: Decodable {
+        var cachedTokens: Int
+        var cacheWriteTokens: Int
+
+        enum CodingKeys: String, CodingKey {
+            case cachedTokens = "cached_tokens"
+            case cacheWriteTokens = "cache_write_tokens"
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            let parsingOptions = decoder.userInfo[.parsingOptions] as? ParsingOptions ?? []
+            // OpenAI-compatible providers (for example DeepSeek or Gemini) often send only one of these.
+            self.cachedTokens = try container.decodeInt(forKey: .cachedTokens, parsingOptions: parsingOptions)
+            self.cacheWriteTokens = try container.decodeInt(forKey: .cacheWriteTokens, parsingOptions: parsingOptions)
+        }
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case inputTokens = "input_tokens"
+        case inputTokensDetails = "input_tokens_details"
+        case outputTokens = "output_tokens"
+        case outputTokensDetails = "output_tokens_details"
+        case totalTokens = "total_tokens"
+    }
+
+    func makeSchemaUsage() -> Components.Schemas.ResponseUsage {
+        .init(
+            inputTokens: inputTokens,
+            inputTokensDetails: .init(
+                cachedTokens: inputTokensDetails.cachedTokens,
+                cacheWriteTokens: inputTokensDetails.cacheWriteTokens
+            ),
+            outputTokens: outputTokens,
+            outputTokensDetails: outputTokensDetails,
+            totalTokens: totalTokens
+        )
     }
 }

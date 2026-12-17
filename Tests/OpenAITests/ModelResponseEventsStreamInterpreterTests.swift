@@ -480,4 +480,77 @@ final class ModelResponseEventsStreamInterpreterTests: XCTestCase {
         XCTAssertEqual(outcome.exitCode, 0)
         XCTAssertEqual(event.sequenceNumber, 5)
     }
+
+    func testCompletedResponseOmittingCacheWriteTokensWithRelaxed() async throws {
+        let interpreter = ModelResponseEventsStreamInterpreter(parsingOptions: .relaxed)
+        let expectation = XCTestExpectation(description: "Completed response received")
+        var receivedEvent: ResponseStreamEvent?
+        var receivedError: Error?
+
+        interpreter.setCallbackClosures { event in
+            Task {
+                await MainActor.run {
+                    receivedEvent = event
+                    expectation.fulfill()
+                }
+            }
+        } onError: { error in
+            Task {
+                await MainActor.run {
+                    receivedError = error
+                    expectation.fulfill()
+                }
+            }
+        }
+
+        interpreter.processData(Data("data: \(Self.completedResponseOmittingCacheWriteTokens)\n\n".utf8))
+        await fulfillment(of: [expectation], timeout: 1.0)
+
+        XCTAssertNil(receivedError, "Unexpected error: \(String(describing: receivedError))")
+        guard case .completed(let event) = receivedEvent else {
+            XCTFail("Expected .completed, got \(String(describing: receivedEvent))")
+            return
+        }
+        XCTAssertEqual(event.response.usage?.inputTokensDetails.cachedTokens, 12)
+        XCTAssertEqual(event.response.usage?.inputTokensDetails.cacheWriteTokens, 0)
+        guard case .outputMessage(let message) = event.response.output.first,
+              case .outputTextContent(let text) = message.content.first else {
+            XCTFail("Expected output text, got \(String(describing: event.response.output.first))")
+            return
+        }
+        XCTAssertEqual(text.text, "hello")
+    }
+
+    func testCompletedResponseOmittingCacheWriteTokensWithoutOptionsErrors() async throws {
+        let interpreter = ModelResponseEventsStreamInterpreter()
+        let expectation = XCTestExpectation(description: "Completed response failed to decode")
+        var receivedEvent: ResponseStreamEvent?
+        var receivedError: Error?
+
+        interpreter.setCallbackClosures { event in
+            Task {
+                await MainActor.run {
+                    receivedEvent = event
+                    expectation.fulfill()
+                }
+            }
+        } onError: { error in
+            Task {
+                await MainActor.run {
+                    receivedError = error
+                    expectation.fulfill()
+                }
+            }
+        }
+
+        interpreter.processData(Data("data: \(Self.completedResponseOmittingCacheWriteTokens)\n\n".utf8))
+        await fulfillment(of: [expectation], timeout: 1.0)
+
+        XCTAssertNil(receivedEvent)
+        XCTAssertTrue(receivedError is DecodingError, "Expected DecodingError, got \(String(describing: receivedError))")
+    }
+
+    private static let completedResponseOmittingCacheWriteTokens = """
+    {"type":"response.completed","sequence_number":1,"response":{"id":"resp-abc123","object":"response","model":"gpt-4o","created_at":1717459200,"output":[{"id":"msg_1","type":"message","role":"assistant","status":"completed","content":[{"type":"output_text","text":"hello","annotations":[],"logprobs":[]}]}],"tools":[],"tool_choice":"auto","parallel_tool_calls":false,"usage":{"input_tokens":20,"output_tokens":5,"total_tokens":25,"input_tokens_details":{"cached_tokens":12},"output_tokens_details":{"reasoning_tokens":0}}}}
+    """
 }
