@@ -6,6 +6,9 @@ For the package’s compatibility policy, see [API stability](CONTRIBUTING.md#ap
 
 ## [Unreleased]
 
+### Added
+- `AudioTranscriptionResult.usage` decodes the `usage` object returned with `json` transcriptions as token usage or duration usage, and is `nil` when the response has none. ([#525](https://github.com/MacPaw/OpenAI/pull/525))
+
 ### Fixed
 - `ResponseObject.usage` now honors `ParsingOptions` when decoding `input_tokens_details.cached_tokens` and `cache_write_tokens`. Under `.fillRequiredFieldIfKeyNotFound` / `.fillRequiredFieldIfValueNotFound` (such as `ParsingOptions.relaxed`), a missing or `null` count becomes `0` instead of failing the whole response. Without parsing options, those fields stay required. Responses streaming now passes the client's parsing options into its decoder, as chat streaming already did.
 
