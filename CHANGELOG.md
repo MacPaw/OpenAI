@@ -6,16 +6,21 @@ For the package’s compatibility policy, see [API stability](CONTRIBUTING.md#ap
 
 ## [Unreleased]
 
-## [0.7.0] - 2026-12-13
+## [0.7.0] - 2026-12-18
 
 **Breaking changes in moderation results.** Iterating `ModerationsResult.Moderation.CategoryScores` now yields `(String, Double)`. Update explicit `(String, Bool)` annotations and any code that consumes scores as flags. For Boolean flags, iterate `Categories`. Exhaustive switches over `Categories.CodingKeys` or `CategoryScores.CodingKeys` must handle the new `.illicit` and `.illicitViolent` cases. ([#505](https://github.com/MacPaw/OpenAI/pull/505))
 
 ### Added
 - `AnyJSONDocument.null` represents an explicit JSON `null`. ([#503](https://github.com/MacPaw/OpenAI/pull/503))
 - Moderation categories and scores now include `illicit` and `illicit/violent`. Both iterators omit these keys when the model omits the corresponding value or returns `null`. Support for `category_applied_input_types` is tracked in [#489](https://github.com/MacPaw/OpenAI/issues/489). ([#505](https://github.com/MacPaw/OpenAI/pull/505))
+- Added image model constants `Model.gpt_image_1_mini`, `Model.gpt_image_2`, `Model.gpt_image_2_5_sunburst`, and `Model.gpt_image_2_5_flare`, plus the moderation snapshot `Model.omniModeration20240926`. ([#516](https://github.com/MacPaw/OpenAI/pull/516))
 - In Demo, open **Misc → Audio → Transcribe** to select a recording, choose a model, and copy the resulting transcript. ([#460](https://github.com/MacPaw/OpenAI/pull/460))
 
+### Deprecated
+- For image generation, replace `Model.gpt_image_1`, `Model.dall_e_2`, and `Model.dall_e_3` with `Model.gpt_image_2_5_sunburst` or `Model.gpt_image_2_5_flare`. For moderation, replace `Model.textModerationStable`, `Model.textModerationLatest`, and `Model.moderation` with `Model.omniModerationLatest`. ([#516](https://github.com/MacPaw/OpenAI/pull/516))
+
 ### Fixed
+- Responses streaming now recognizes the delta and done events for code interpreter code (`response.code_interpreter_call_code.*`) and audio transcripts (`response.audio.transcript.*`). These events previously failed with `unknownEventType`. ([#513](https://github.com/MacPaw/OpenAI/pull/513))
 - Iterating moderation categories and scores now returns their values without crashing. ([#505](https://github.com/MacPaw/OpenAI/pull/505))
 - `APIError` decodes an integer `code` from providers such as `llama.cpp` as a string. ([#502](https://github.com/MacPaw/OpenAI/pull/502))
 - `AnyJSONDocument` preserves decoded `null` values and encodes `Decimal` values as JSON numbers when sending tool schemas back to the API. JSON values now compare and hash correctly for doubles, nested objects and arrays. When a JSON number falls outside the range of `Decimal`, the decoder tries `Double`. ([#503](https://github.com/MacPaw/OpenAI/pull/503))
