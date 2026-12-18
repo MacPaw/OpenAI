@@ -12,23 +12,29 @@ import FoundationNetworking
 #endif
 
 final class DataTaskPerformingURLSession: Sendable, PerformableSession, InvalidatableSession {
-    private let urlRequest: URLRequest
-    private let urlSession: URLSessionProtocol
+    private let task: URLSessionDataTaskProtocol
+    private let dedicatedSession: URLSessionProtocol?
     
     init(urlRequest: URLRequest, urlSession: URLSessionProtocol) {
-        self.urlRequest = urlRequest
-        self.urlSession = urlSession
+        self.task = urlSession.dataTask(with: urlRequest)
+        self.dedicatedSession = urlSession
+    }
+
+    init(sharedSessionTask: URLSessionDataTaskProtocol) {
+        self.task = sharedSessionTask
+        self.dedicatedSession = nil
     }
     
     func performSession() {
-        urlSession.dataTask(with: urlRequest).resume()
+        task.resume()
     }
     
     func invalidateAndCancel() {
-        urlSession.invalidateAndCancel()
+        task.cancel()
+        dedicatedSession?.finishTasksAndInvalidate()
     }
     
     func finishTasksAndInvalidate() {
-        urlSession.finishTasksAndInvalidate()
+        dedicatedSession?.finishTasksAndInvalidate()
     }
 }

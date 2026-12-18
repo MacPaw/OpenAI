@@ -6,13 +6,16 @@
 //
 
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 @testable import OpenAI
 
 class MockURLSessionFactory: URLSessionFactory, @unchecked Sendable {
     var urlSession: URLSessionMock = .init()
     
-    func makeUrlSession(delegate: any URLSessionDataDelegateProtocol) -> any URLSessionProtocol {
+    func makeSession(for request: URLRequest, delegate: URLSessionDataDelegateProtocol) -> DataTaskPerformingURLSession {
         urlSession.delegate = delegate
-        return urlSession
+        return DataTaskPerformingURLSession(urlRequest: request, urlSession: urlSession)
     }
 }

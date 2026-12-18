@@ -41,6 +41,29 @@ class OpenAIStreamingTests: XCTestCase {
         XCTAssertEqual(cancellablesFactory.sessionCanceller.cancelCallCount, 1)
     }
     
+    func testCancellingChatStreamCancelsDataTaskAndFinishesSession() async throws {
+        let dataTask = DataTaskMock()
+        urlSession.dataTask = dataTask
+        let client = OpenAI(
+            configuration: configuration,
+            session: URLSessionMock(),
+            streamingSessionFactory: streamingSessionFactory,
+            cancellablesFactory: DefaultCancellablesFactory(),
+            executionSerializer: NoDispatchExecutionSerializer()
+        )
+        let stream: AsyncThrowingStream<ChatStreamResult, Error> = client.chatsStream(query: makeChatQuery())
+        let consumer = Task {
+            for try await _ in stream {}
+        }
+
+        consumer.cancel()
+        try await consumer.value
+
+        XCTAssertEqual(dataTask.cancelCallCount, 1)
+        XCTAssertEqual(urlSession.finishTasksAndInvalidateCallCount, 1)
+        XCTAssertEqual(urlSession.invalidateAndCancelCallCount, 0)
+    }
+
     func testImplicitlyCreatedUrlSessionIsInvalidatedToBreakRetainCycle() throws {
         try stub(result: makeChatResult())
         
