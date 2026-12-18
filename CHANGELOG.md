@@ -6,6 +6,9 @@ For the package’s compatibility policy, see [API stability](CONTRIBUTING.md#ap
 
 ## [Unreleased]
 
+### Added
+- `AudioTranscriptionResult.usage` decodes the `usage` object returned with `json` transcriptions as token usage or duration usage, and is `nil` when the response has none. ([#525](https://github.com/MacPaw/OpenAI/pull/525))
+
 ## [0.7.0] - 2026-12-18
 
 **Breaking changes in moderation results.** Iterating `ModerationsResult.Moderation.CategoryScores` now yields `(String, Double)`. Update explicit `(String, Bool)` annotations and any code that consumes scores as flags. For Boolean flags, iterate `Categories`. Exhaustive switches over `Categories.CodingKeys` or `CategoryScores.CodingKeys` must handle the new `.illicit` and `.illicitViolent` cases. ([#505](https://github.com/MacPaw/OpenAI/pull/505))
