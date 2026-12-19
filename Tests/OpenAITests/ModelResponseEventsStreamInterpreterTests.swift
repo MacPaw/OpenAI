@@ -481,6 +481,60 @@ final class ModelResponseEventsStreamInterpreterTests: XCTestCase {
         XCTAssertEqual(event.sequenceNumber, 5)
     }
 
+    func testParsesCodeInterpreterCallCodeDelta() async throws {
+        let receivedEvent = try await parseEvent(
+            type: "response.code_interpreter_call_code.delta",
+            payload: ["output_index": 0, "item_id": "ci_1", "delta": "print(1)", "sequence_number": 1]
+        )
+
+        guard case .codeInterpreterCall(.code(.delta(let event))) = receivedEvent else {
+            XCTFail("Expected .codeInterpreterCall(.code(.delta)), got \(receivedEvent)")
+            return
+        }
+        XCTAssertEqual(event.itemId, "ci_1")
+        XCTAssertEqual(event.delta, "print(1)")
+    }
+
+    func testParsesCodeInterpreterCallCodeDone() async throws {
+        let receivedEvent = try await parseEvent(
+            type: "response.code_interpreter_call_code.done",
+            payload: ["output_index": 0, "item_id": "ci_1", "code": "print(1)", "sequence_number": 1]
+        )
+
+        guard case .codeInterpreterCall(.code(.done(let event))) = receivedEvent else {
+            XCTFail("Expected .codeInterpreterCall(.code(.done)), got \(receivedEvent)")
+            return
+        }
+        XCTAssertEqual(event.itemId, "ci_1")
+        XCTAssertEqual(event.code, "print(1)")
+    }
+
+    func testParsesAudioTranscriptDelta() async throws {
+        let receivedEvent = try await parseEvent(
+            type: "response.audio.transcript.delta",
+            payload: ["delta": "Hi", "sequence_number": 1]
+        )
+
+        guard case .audioTranscript(.delta(let event)) = receivedEvent else {
+            XCTFail("Expected .audioTranscript(.delta), got \(receivedEvent)")
+            return
+        }
+        XCTAssertEqual(event.sequenceNumber, 1)
+    }
+
+    func testParsesAudioTranscriptDone() async throws {
+        let receivedEvent = try await parseEvent(
+            type: "response.audio.transcript.done",
+            payload: ["sequence_number": 1]
+        )
+
+        guard case .audioTranscript(.done(let event)) = receivedEvent else {
+            XCTFail("Expected .audioTranscript(.done), got \(receivedEvent)")
+            return
+        }
+        XCTAssertEqual(event.sequenceNumber, 1)
+    }
+
     func testCompletedResponseOmittingCacheWriteTokensWithRelaxed() async throws {
         let interpreter = ModelResponseEventsStreamInterpreter(parsingOptions: .relaxed)
         let expectation = XCTestExpectation(description: "Completed response received")
@@ -553,4 +607,33 @@ final class ModelResponseEventsStreamInterpreterTests: XCTestCase {
     private static let completedResponseOmittingCacheWriteTokens = """
     {"type":"response.completed","sequence_number":1,"response":{"id":"resp-abc123","object":"response","model":"gpt-4o","created_at":1717459200,"output":[{"id":"msg_1","type":"message","role":"assistant","status":"completed","content":[{"type":"output_text","text":"hello","annotations":[],"logprobs":[]}]}],"tools":[],"tool_choice":"auto","parallel_tool_calls":false,"usage":{"input_tokens":20,"output_tokens":5,"total_tokens":25,"input_tokens_details":{"cached_tokens":12},"output_tokens_details":{"reasoning_tokens":0}}}}
     """
+
+    private func parseEvent(type: String, payload: [String: Any]) async throws -> ResponseStreamEvent {
+        let expectation = XCTestExpectation(description: "\(type) event received")
+        var result: Result<ResponseStreamEvent, Error>?
+
+        interpreter.setCallbackClosures { event in
+            Task {
+                await MainActor.run {
+                    result = .success(event)
+                    expectation.fulfill()
+                }
+            }
+        } onError: { error in
+            Task {
+                await MainActor.run {
+                    result = .failure(error)
+                    expectation.fulfill()
+                }
+            }
+        }
+
+        let body = payload.merging(["type": type]) { _, new in new }
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: body), as: UTF8.self)
+        interpreter.processData(Data("event: \(type)\ndata: \(json)\n\n".utf8))
+
+        await fulfillment(of: [expectation], timeout: 1.0)
+
+        return try XCTUnwrap(result, "No event or error received for \(type)").get()
+    }
 }
