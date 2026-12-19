@@ -38,7 +38,7 @@ jobs:
           - swift: "6.3"
             resolution: pinned
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Toolchain
         run: swift --version
       - name: Resolve dependencies like a consumer on this toolchain
@@ -76,7 +76,7 @@ jobs:
             action: build
             destination: generic/platform=visionOS
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Toolchain
         run: xcodebuild -version
       - name: Resolve destination
