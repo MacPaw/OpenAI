@@ -76,8 +76,30 @@ final class EmbeddingsResultTests: XCTestCase {
     }
 
     func testThrowsErrorIfOptionsNotSufficient() {
+        let jsonString = """
+            {
+                "object": "list",
+                "data": [
+                    { "object": "embedding", "embedding": [0.1, 0.2], "index": 0 }
+                ],
+                "model": "text-embedding-004"
+            }
+            """
+
         decoder.userInfo = [.parsingOptions: ParsingOptions.fillRequiredFieldIfValueNotFound]
-        XCTAssertThrowsError(try decode(jsonWithoutUsage))
+        do {
+            _ = try decode(jsonString)
+            XCTFail("Should throw error")
+        } catch let error as DecodingError {
+            switch error {
+            case .keyNotFound(let key, _):
+                XCTAssertEqual(key.stringValue, "usage")
+            default:
+                XCTFail("Unexpected error: \(error)")
+            }
+        } catch {
+            XCTFail("Unexpected error: \(error)")
+        }
     }
 
     func testDecodeCompleteResponseIsUnchanged() throws {
