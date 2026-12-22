@@ -536,33 +536,13 @@ final class ModelResponseEventsStreamInterpreterTests: XCTestCase {
     }
 
     func testCompletedResponseOmittingCacheWriteTokensWithRelaxed() async throws {
-        let interpreter = ModelResponseEventsStreamInterpreter(parsingOptions: .relaxed)
-        let expectation = XCTestExpectation(description: "Completed response received")
-        var receivedEvent: ResponseStreamEvent?
-        var receivedError: Error?
+        let receivedEvent = try await parseEvent(
+            data: Self.completedResponseOmittingCacheWriteTokens,
+            parsingOptions: .relaxed
+        )
 
-        interpreter.setCallbackClosures { event in
-            Task {
-                await MainActor.run {
-                    receivedEvent = event
-                    expectation.fulfill()
-                }
-            }
-        } onError: { error in
-            Task {
-                await MainActor.run {
-                    receivedError = error
-                    expectation.fulfill()
-                }
-            }
-        }
-
-        interpreter.processData(Data("data: \(Self.completedResponseOmittingCacheWriteTokens)\n\n".utf8))
-        await fulfillment(of: [expectation], timeout: 1.0)
-
-        XCTAssertNil(receivedError, "Unexpected error: \(String(describing: receivedError))")
         guard case .completed(let event) = receivedEvent else {
-            XCTFail("Expected .completed, got \(String(describing: receivedEvent))")
+            XCTFail("Expected .completed, got \(receivedEvent)")
             return
         }
         XCTAssertEqual(event.response.usage?.inputTokensDetails.cachedTokens, 12)
@@ -576,40 +556,30 @@ final class ModelResponseEventsStreamInterpreterTests: XCTestCase {
     }
 
     func testCompletedResponseOmittingCacheWriteTokensWithoutOptionsErrors() async throws {
-        let interpreter = ModelResponseEventsStreamInterpreter()
-        let expectation = XCTestExpectation(description: "Completed response failed to decode")
-        var receivedEvent: ResponseStreamEvent?
-        var receivedError: Error?
-
-        interpreter.setCallbackClosures { event in
-            Task {
-                await MainActor.run {
-                    receivedEvent = event
-                    expectation.fulfill()
-                }
-            }
-        } onError: { error in
-            Task {
-                await MainActor.run {
-                    receivedError = error
-                    expectation.fulfill()
-                }
-            }
+        do {
+            _ = try await parseEvent(data: Self.completedResponseOmittingCacheWriteTokens)
+            XCTFail("Expected a missing cache_write_tokens error")
+        } catch DecodingError.keyNotFound(let key, _) {
+            XCTAssertEqual(key.stringValue, "cache_write_tokens")
         }
-
-        interpreter.processData(Data("data: \(Self.completedResponseOmittingCacheWriteTokens)\n\n".utf8))
-        await fulfillment(of: [expectation], timeout: 1.0)
-
-        XCTAssertNil(receivedEvent)
-        XCTAssertTrue(receivedError is DecodingError, "Expected DecodingError, got \(String(describing: receivedError))")
     }
 
-    private static let completedResponseOmittingCacheWriteTokens = """
-    {"type":"response.completed","sequence_number":1,"response":{"id":"resp-abc123","object":"response","model":"gpt-4o","created_at":1717459200,"output":[{"id":"msg_1","type":"message","role":"assistant","status":"completed","content":[{"type":"output_text","text":"hello","annotations":[],"logprobs":[]}]}],"tools":[],"tool_choice":"auto","parallel_tool_calls":false,"usage":{"input_tokens":20,"output_tokens":5,"total_tokens":25,"input_tokens_details":{"cached_tokens":12},"output_tokens_details":{"reasoning_tokens":0}}}}
-    """
+    private static let completedResponseOmittingCacheWriteTokens: Data = {
+        let json = """
+        {"type":"response.completed","sequence_number":1,"response":{"id":"resp-abc123","object":"response","model":"gpt-4o","created_at":1717459200,"output":[{"id":"msg_1","type":"message","role":"assistant","status":"completed","content":[{"type":"output_text","text":"hello","annotations":[],"logprobs":[]}]}],"tools":[],"tool_choice":"auto","parallel_tool_calls":false,"usage":{"input_tokens":20,"output_tokens":5,"total_tokens":25,"input_tokens_details":{"cached_tokens":12},"output_tokens_details":{"reasoning_tokens":0}}}}
+        """
+        return Data("data: \(json)\n\n".utf8)
+    }()
 
     private func parseEvent(type: String, payload: [String: Any]) async throws -> ResponseStreamEvent {
-        let expectation = XCTestExpectation(description: "\(type) event received")
+        let body = payload.merging(["type": type]) { _, new in new }
+        let json = String(decoding: try JSONSerialization.data(withJSONObject: body), as: UTF8.self)
+        return try await parseEvent(data: Data("event: \(type)\ndata: \(json)\n\n".utf8))
+    }
+
+    private func parseEvent(data: Data, parsingOptions: ParsingOptions = []) async throws -> ResponseStreamEvent {
+        let interpreter = ModelResponseEventsStreamInterpreter(parsingOptions: parsingOptions)
+        let expectation = XCTestExpectation(description: "Event or error received")
         var result: Result<ResponseStreamEvent, Error>?
 
         interpreter.setCallbackClosures { event in
@@ -628,12 +598,9 @@ final class ModelResponseEventsStreamInterpreterTests: XCTestCase {
             }
         }
 
-        let body = payload.merging(["type": type]) { _, new in new }
-        let json = String(decoding: try JSONSerialization.data(withJSONObject: body), as: UTF8.self)
-        interpreter.processData(Data("event: \(type)\ndata: \(json)\n\n".utf8))
-
+        interpreter.processData(data)
         await fulfillment(of: [expectation], timeout: 1.0)
 
-        return try XCTUnwrap(result, "No event or error received for \(type)").get()
+        return try XCTUnwrap(result, "No event or error received").get()
     }
 }
