@@ -109,11 +109,11 @@ extension ImageEditsQuery: MultipartFormDataBodyEncodable {
         var entries: [MultipartFormDataEntry] = [
             .file(paramName: "mask", fileName: "mask.png", fileData: mask, contentType: "image/png"),
             .string(paramName: "model", value: model),
-            .string(paramName: "response_format", value: responseFormat),
+            .string(paramName: "response_format", value: responseFormat?.rawValue),
             .string(paramName: "user", value: user),
             .string(paramName: "prompt", value: prompt),
             .string(paramName: "n", value: n),
-            .string(paramName: "size", value: size),
+            .string(paramName: "size", value: size?.rawValue),
             .string(paramName: "quality", value: quality?.rawValue)
         ]
 
