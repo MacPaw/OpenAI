@@ -23,6 +23,7 @@ public final class FilesEndpoint: FilesEndpointProtocol, Sendable {
         self.configuration = configuration
     }
 
+    @discardableResult
     public func create(
         query: CreateFileQuery,
         completion: @escaping @Sendable (Result<OpenAIFile, Error>) -> Void
@@ -30,6 +31,7 @@ public final class FilesEndpoint: FilesEndpointProtocol, Sendable {
         client.performRequest(request: makeCreateRequest(query: query), completion: completion)
     }
 
+    @discardableResult
     public func retrieve(
         id: String,
         completion: @escaping @Sendable (Result<OpenAIFile, Error>) -> Void
@@ -37,6 +39,7 @@ public final class FilesEndpoint: FilesEndpointProtocol, Sendable {
         client.performRequest(request: makeRetrieveRequest(id: id), completion: completion)
     }
 
+    @discardableResult
     public func list(
         query: ListFilesQuery,
         completion: @escaping @Sendable (Result<ListFilesResponse, Error>) -> Void
@@ -44,6 +47,7 @@ public final class FilesEndpoint: FilesEndpointProtocol, Sendable {
         client.performRequest(request: makeListRequest(query: query), completion: completion)
     }
 
+    @discardableResult
     public func delete(
         id: String,
         completion: @escaping @Sendable (Result<Components.Schemas.DeleteFileResponse, Error>) -> Void
@@ -51,6 +55,7 @@ public final class FilesEndpoint: FilesEndpointProtocol, Sendable {
         client.performRequest(request: makeDeleteRequest(id: id), completion: completion)
     }
 
+    @discardableResult
     public func content(
         id: String,
         completion: @escaping @Sendable (Result<Data, Error>) -> Void
