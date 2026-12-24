@@ -567,6 +567,15 @@ public struct ChatQuery: Equatable, Codable, Streamable, Sendable {
             case textContent(String)
             /// An array of content parts with a defined type. For system, developer messages, only type `text` is supported.
             case contentParts([ContentPartTextParam])
+
+            public init(from decoder: any Decoder) throws {
+                let container = try decoder.singleValueContainer()
+                do {
+                    self = .textContent(try container.decode(String.self))
+                } catch DecodingError.typeMismatch {
+                    self = .contentParts(try container.decode([ContentPartTextParam].self))
+                }
+            }
             
             public func encode(to encoder: Encoder) throws {
                 var container = encoder.singleValueContainer()
@@ -617,6 +626,15 @@ public struct ChatQuery: Equatable, Codable, Streamable, Sendable {
             
             case textContent(String)
             case contentParts([ContentPart])
+
+            public init(from decoder: any Decoder) throws {
+                let container = try decoder.singleValueContainer()
+                do {
+                    self = .textContent(try container.decode(String.self))
+                } catch DecodingError.typeMismatch {
+                    self = .contentParts(try container.decode([ContentPart].self))
+                }
+            }
             
             public func encode(to encoder: Encoder) throws {
                 var container = encoder.singleValueContainer()
@@ -908,6 +926,15 @@ public struct ChatQuery: Equatable, Codable, Streamable, Sendable {
         case string(String)
         case stringList([String])
 
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.singleValueContainer()
+            do {
+                self = .string(try container.decode(String.self))
+            } catch DecodingError.typeMismatch {
+                self = .stringList(try container.decode([String].self))
+            }
+        }
+
         public func encode(to encoder: Encoder) throws {
             var container = encoder.singleValueContainer()
             switch self {
@@ -1017,10 +1044,19 @@ public struct ChatQuery: Equatable, Codable, Streamable, Sendable {
             }
         }
         
-        /// A formal initializer reqluired for the inherited Decodable conformance.
-        /// This type is never returned from the server and is never decoded into.
         public init(from decoder: any Decoder) throws {
-            self = .text
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            let type = try container.decode(String.self, forKey: .type)
+            switch type {
+            case "text":
+                self = .text
+            case "json_object":
+                self = .jsonObject
+            case "json_schema":
+                self = .jsonSchema(try container.decode(StructuredOutputConfigurationOptions.self, forKey: .jsonSchema))
+            default:
+                throw DecodingError.dataCorruptedError(forKey: .type, in: container, debugDescription: "Unknown response format: \(type)")
+            }
         }
     }
     
@@ -1088,6 +1124,27 @@ public struct ChatQuery: Equatable, Codable, Streamable, Sendable {
         case auto
         case function(String)
         case required
+
+        public init(from decoder: any Decoder) throws {
+            do {
+                let container = try decoder.singleValueContainer()
+                let value = try container.decode(String.self)
+                switch value {
+                case CodingKeys.none.rawValue:
+                    self = .none
+                case CodingKeys.auto.rawValue:
+                    self = .auto
+                case CodingKeys.required.rawValue:
+                    self = .required
+                default:
+                    throw DecodingError.dataCorruptedError(in: container, debugDescription: "Unknown tool choice: \(value)")
+                }
+            } catch DecodingError.typeMismatch {
+                let container = try decoder.container(keyedBy: Self.ChatCompletionFunctionCallNameParam.CodingKeys.self)
+                let functionContainer = try container.nestedContainer(keyedBy: CodingKeys.self, forKey: .function)
+                self = .function(try functionContainer.decode(String.self, forKey: .function))
+            }
+        }
 
         public func encode(to encoder: Encoder) throws {
             switch self {

@@ -6,6 +6,9 @@ For the package’s compatibility policy, see [API stability](CONTRIBUTING.md#ap
 
 ## [Unreleased]
 
+### Fixed
+- A saved `ChatQuery`, conversation or `EmbeddingsQuery` can be decoded again. Decoding failed on text and content parts in system, developer, assistant and tool messages, and on `stop`, `toolChoice` and the embeddings `input`. `ChatQuery.ResponseFormat` was always decoded as `.text`; it now keeps its value and throws on an unknown type. ([#379](https://github.com/MacPaw/OpenAI/issues/379))
+
 ## [0.7.0] - 2026-12-18
 
 **Breaking changes in moderation results.** Iterating `ModerationsResult.Moderation.CategoryScores` now yields `(String, Double)`. Update explicit `(String, Bool)` annotations and any code that consumes scores as flags. For Boolean flags, iterate `Categories`. Exhaustive switches over `Categories.CodingKeys` or `CategoryScores.CodingKeys` must handle the new `.illicit` and `.illicitViolent` cases. ([#505](https://github.com/MacPaw/OpenAI/pull/505))

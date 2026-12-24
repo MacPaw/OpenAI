@@ -44,6 +44,25 @@ public struct EmbeddingsQuery: Codable, Sendable {
         case intList([Int])
         case intMatrix([[Int]])
 
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.singleValueContainer()
+            // A type mismatch only means that the input is another case, so the next one is tried.
+            do {
+                self = .string(try container.decode(String.self))
+                return
+            } catch DecodingError.typeMismatch {}
+            do {
+                // An empty array matches every list case and is decoded as an empty `stringList`.
+                self = .stringList(try container.decode([String].self))
+                return
+            } catch DecodingError.typeMismatch {}
+            do {
+                self = .intList(try container.decode([Int].self))
+                return
+            } catch DecodingError.typeMismatch {}
+            self = .intMatrix(try container.decode([[Int]].self))
+        }
+
         public func encode(to encoder: Encoder) throws {
             var container = encoder.singleValueContainer()
             switch self {
