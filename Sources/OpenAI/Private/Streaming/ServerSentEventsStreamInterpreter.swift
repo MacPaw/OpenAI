@@ -75,7 +75,8 @@ final class ServerSentEventsStreamInterpreter <ResultType: Codable & Sendable>: 
                 onError?(error)
             }
         default:
-            onError?(InterpeterError.unhandledStreamEventType(event.eventType))
+            let apiError = JSONResponseErrorDecoder(decoder: JSONDecoder()).decodeErrorResponse(data: event.data) as (any Error)?
+            onError?(apiError ?? InterpeterError.unhandledStreamEventType(event.eventType))
         }
     }
 }

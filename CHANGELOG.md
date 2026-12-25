@@ -6,6 +6,9 @@ For the package’s compatibility policy, see [API stability](CONTRIBUTING.md#ap
 
 ## [Unreleased]
 
+### Fixed
+- When the API reports a failure in an `error` object after a stream has started, Responses streaming now throws `APIErrorResponse` with the API's message instead of a `DecodingError` or `unknownEventType`. Chat streaming does the same for events named `error`, which previously failed with `unhandledStreamEventType`.
+
 ## [0.7.0] - 2026-12-18
 
 **Breaking changes in moderation results.** Iterating `ModerationsResult.Moderation.CategoryScores` now yields `(String, Double)`. Update explicit `(String, Bool)` annotations and any code that consumes scores as flags. For Boolean flags, iterate `Categories`. Exhaustive switches over `Categories.CodingKeys` or `CategoryScores.CodingKeys` must handle the new `.illicit` and `.illicitViolent` cases. ([#505](https://github.com/MacPaw/OpenAI/pull/505))
