@@ -6,6 +6,19 @@ For the package’s compatibility policy, see [API stability](CONTRIBUTING.md#ap
 
 ## [Unreleased]
 
+**Breaking changes in chat results.** `audioTokens` and `cachedTokens` in `ChatResult.CompletionUsage.PromptTokensDetails` are now `Int?`, because the API doesn't always send them. Where you need a number, use `?? 0`. A missing value is now `nil` with every `ParsingOptions` value, including `.relaxed`, which previously decoded it as `0`. Exhaustive switches over `ServiceTier` must handle the new `.scale` and `.fast` cases, and those over `ChatResult.CodingKeys` must handle `.metadata` and `.moderation`.
+
+### Added
+- `ChatResult` now has `metadata` and `moderation`. In its `usage`, `promptTokensDetails` has `textTokens`, `imageTokens` and `cacheWriteTokens`, and `completionTokensDetails` has `textTokens`. The `usage` additions also apply to `ChatStreamResult`.
+- `ServiceTier.scale` and `ServiceTier.fast`.
+
+### Deprecated
+- `ChatResult.systemFingerprint`, which the OpenAI API marks as deprecated.
+
+### Fixed
+- `usage` in `ChatResult` and `ChatStreamResult` is no longer `nil` when `prompt_tokens_details` omits `audio_tokens` or `cached_tokens`.
+- Chat responses with `"service_tier": "scale"` no longer fail to decode.
+
 ## [0.7.0] - 2026-12-18
 
 **Breaking changes in moderation results.** Iterating `ModerationsResult.Moderation.CategoryScores` now yields `(String, Double)`. Update explicit `(String, Bool)` annotations and any code that consumes scores as flags. For Boolean flags, iterate `Categories`. Exhaustive switches over `Categories.CodingKeys` or `CategoryScores.CodingKeys` must handle the new `.illicit` and `.illicitViolent` cases. ([#505](https://github.com/MacPaw/OpenAI/pull/505))

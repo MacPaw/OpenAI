@@ -249,7 +249,138 @@ final class ChatResultTests: XCTestCase {
         let usage = try XCTUnwrap(decode(jsonString).usage)
         XCTAssertEqual(usage.totalTokens, 100)
         XCTAssertEqual(usage.promptTokensDetails?.cachedTokens, 12)
-        XCTAssertEqual(usage.promptTokensDetails?.audioTokens, 0)
+        XCTAssertNil(usage.promptTokensDetails?.audioTokens)
+    }
+    
+    func testDecodePromptTokensDetailsWithCachedTokensOnly() throws {
+        let usage = try XCTUnwrap(decodeUsage(promptTokensDetails: #"{ "cached_tokens": 12 }"#))
+        XCTAssertEqual(usage.totalTokens, 100)
+        XCTAssertEqual(usage.promptTokensDetails?.cachedTokens, 12)
+        XCTAssertNil(usage.promptTokensDetails?.audioTokens)
+    }
+    
+    func testDecodePromptTokensDetailsWithAudioTokensOnly() throws {
+        let usage = try XCTUnwrap(decodeUsage(promptTokensDetails: #"{ "audio_tokens": 55 }"#))
+        XCTAssertEqual(usage.totalTokens, 100)
+        XCTAssertEqual(usage.promptTokensDetails?.audioTokens, 55)
+        XCTAssertNil(usage.promptTokensDetails?.cachedTokens)
+    }
+    
+    func testDecodeEmptyPromptTokensDetails() throws {
+        let usage = try XCTUnwrap(decodeUsage(promptTokensDetails: "{}"))
+        XCTAssertEqual(usage.totalTokens, 100)
+        XCTAssertNil(usage.promptTokensDetails?.audioTokens)
+        XCTAssertNil(usage.promptTokensDetails?.cachedTokens)
+    }
+    
+    func testDecodeScaleServiceTier() throws {
+        let result = try decodeResult(with: #""service_tier": "scale""#)
+        XCTAssertEqual(result.serviceTier, .scale)
+    }
+    
+    func testDecodeFastServiceTier() throws {
+        let result = try decodeResult(with: #""service_tier": "fast""#)
+        XCTAssertEqual(result.serviceTier, .fast)
+    }
+    
+    func testDecodeTextImageAndCacheWriteTokens() throws {
+        let usage = try XCTUnwrap(decodeUsage(promptTokensDetails: #"{ "text_tokens": 1, "image_tokens": 2, "cache_write_tokens": 3 }"#))
+        XCTAssertEqual(usage.promptTokensDetails?.textTokens, 1)
+        XCTAssertEqual(usage.promptTokensDetails?.imageTokens, 2)
+        XCTAssertEqual(usage.promptTokensDetails?.cacheWriteTokens, 3)
+    }
+    
+    func testDecodeCompletionTextTokens() throws {
+        let result = try decodeResult(with: """
+            "usage": {
+                "prompt_tokens": 60,
+                "completion_tokens": 40,
+                "total_tokens": 100,
+                "completion_tokens_details": { "text_tokens": 40 }
+            }
+            """)
+        XCTAssertEqual(result.usage?.completionTokensDetails?.textTokens, 40)
+    }
+    
+    func testDecodeMetadata() throws {
+        let result = try decodeResult(with: #""metadata": { "user": "42" }"#)
+        XCTAssertEqual(result.metadata, ["user": "42"])
+    }
+    
+    func testDecodeMetadataWithNonStringValue() throws {
+        let result = try decodeResult(with: #""metadata": { "user": 42 }"#)
+        XCTAssertEqual(result.id, "some_id")
+        XCTAssertNil(result.metadata)
+    }
+    
+    func testDecodeModerationResultsAndError() throws {
+        let result = try decodeResult(with: """
+            "moderation": {
+                "input": {
+                    "type": "moderation_results",
+                    "model": "omni-moderation-latest",
+                    "results": [
+                        {
+                            "type": "moderation_result",
+                            "model": "omni-moderation-latest",
+                            "flagged": true,
+                            "categories": { "violence": true },
+                            "category_scores": { "violence": 0.9 },
+                            "category_applied_input_types": { "violence": ["text"] }
+                        }
+                    ]
+                },
+                "output": { "type": "error", "code": "server_error", "message": "Moderation failed" }
+            }
+            """)
+        let moderation = try XCTUnwrap(result.moderation)
+        guard case .results(let input) = moderation.input, case .error(let output) = moderation.output else {
+            return XCTFail("Unexpected moderation: \(moderation)")
+        }
+        XCTAssertEqual(input.model, "omni-moderation-latest")
+        XCTAssertEqual(input.results.map(\.flagged), [true])
+        XCTAssertEqual(output.code, "server_error")
+        XCTAssertEqual(output.message, "Moderation failed")
+        
+        let encoded = try JSONEncoder().encode(result)
+        XCTAssertEqual(try JSONDecoder().decode(ChatResult.self, from: encoded), result)
+    }
+    
+    func testDecodeNullModeration() throws {
+        let result = try decodeResult(with: #""moderation": null"#)
+        XCTAssertNil(result.moderation)
+    }
+    
+    func testDecodeUnknownModerationType() throws {
+        let result = try decodeResult(with: #""moderation": { "input": { "type": "other" }, "output": { "type": "other" } }"#)
+        XCTAssertEqual(result.id, "some_id")
+        XCTAssertNil(result.moderation)
+    }
+    
+    /// Decodes a result with 100 total tokens and the given `prompt_tokens_details`, using the default parsing options.
+    private func decodeUsage(promptTokensDetails: String) throws -> ChatResult.CompletionUsage? {
+        try decodeResult(with: """
+            "usage": {
+                "prompt_tokens": 60,
+                "completion_tokens": 40,
+                "total_tokens": 100,
+                "prompt_tokens_details": \(promptTokensDetails)
+            }
+            """).usage
+    }
+    
+    /// Decodes a result that has the required fields and the given one.
+    private func decodeResult(with field: String) throws -> ChatResult {
+        try decode("""
+            {
+                "id": "some_id",
+                "object": "chat.completion",
+                "created": 1677652288,
+                "model": "gpt-4",
+                "choices": [],
+                \(field)
+            }
+            """)
     }
     
     private func decode(_ jsonString: String) throws -> ChatResult {
