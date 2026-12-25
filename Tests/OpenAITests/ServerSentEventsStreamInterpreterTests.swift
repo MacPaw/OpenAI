@@ -67,23 +67,38 @@ struct ServerSentEventsStreamInterpreterTests {
     }
     
     @Test func parseApiError() async throws {
-        var error: Error!
-        
-        await withCheckedContinuation { continuation in
-            interpreter.setCallbackClosures { result in
-            } onError: { apiError in
-                Task {
-                    await MainActor.run {
-                        error = apiError
-                        continuation.resume()
-                    }
-                }
-            }
-            
-            interpreter.processData(chatCompletionError())
-        }
+        let error = await receiveError(from: chatCompletionError())
         
         #expect(error is APIErrorResponse)
+    }
+    
+    @Test func parseApiErrorFromErrorEvent() async throws {
+        let error = await receiveError(from: Data("event: error\ndata: {\"error\":{\"message\":\"The server had an error\",\"type\":\"server_error\",\"param\":null,\"code\":null}}\n\n".utf8))
+        
+        let apiError = try #require(error as? APIErrorResponse, "Expected an API error, got \(error)")
+        #expect(apiError.error.message == "The server had an error")
+        #expect(apiError.error.type == "server_error")
+    }
+    
+    @Test func unhandledEventTypeWithoutErrorObject() async throws {
+        let error = await receiveError(from: Data("event: ping\ndata: {}\n\n".utf8))
+        
+        guard case ServerSentEventsStreamInterpreter<ChatStreamResult>.InterpeterError.unhandledStreamEventType(let eventType) = error else {
+            Issue.record("Expected unhandledStreamEventType, got \(error)")
+            return
+        }
+        #expect(eventType == "ping")
+    }
+    
+    private func receiveError(from data: Data) async -> Error {
+        await withCheckedContinuation { continuation in
+            interpreter.setCallbackClosures { _ in
+            } onError: { error in
+                continuation.resume(returning: error)
+            }
+            
+            interpreter.processData(data)
+        }
     }
     
     private func chatCompletionChunk() -> Data {

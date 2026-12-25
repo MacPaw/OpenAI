@@ -65,7 +65,7 @@ final class ModelResponseEventsStreamInterpreter: @unchecked Sendable, StreamInt
         }
 
         guard let modelResponseEventType = ModelResponseStreamEventType(rawValue: eventType) else {
-            throw InterpreterError.unknownEventType(eventType)
+            throw apiError(in: event) ?? InterpreterError.unknownEventType(eventType)
         }
         
         do {
@@ -76,8 +76,14 @@ final class ModelResponseEventsStreamInterpreter: @unchecked Sendable, StreamInt
             let payload = String(data: event.data, encoding: .utf8) ?? "<\(event.data.count) bytes of non-UTF-8 data>"
             print("Decoding failed for modelResponseEventType: \(modelResponseEventType), payload: \(payload)")
 #endif
-            throw error
+            throw apiError(in: event) ?? error
         }
+    }
+
+    /// Once a stream has started, the API may report a failure in an `error` object, as in a non-streaming error response,
+    /// instead of the flat `error` event declared in the spec.
+    private func apiError(in event: ServerSentEventsStreamParser.Event) -> (any Error)? {
+        JSONResponseErrorDecoder(decoder: decoder).decodeErrorResponse(data: event.data)
     }
 
     private func processError(_ error: Error) {
