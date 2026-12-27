@@ -467,6 +467,23 @@ class OpenAITests: XCTestCase {
         XCTAssertEqual(inError, apiError)
     }
     
+    func testAudioTranslationSendsResponseFormatRawValue() {
+        let query = AudioTranslationQuery(file: Data(), fileType: .m4a, model: .whisper_1, responseFormat: .verboseJson)
+
+        let body = query.encode(boundary: "boundary")
+
+        XCTAssertEqual(formField("response_format", in: body, boundary: "boundary"), "verbose_json")
+    }
+
+    func testImageVariationSendsResponseFormatField() {
+        let query = ImageVariationsQuery(image: Data(), responseFormat: .b64_json)
+
+        let body = query.encode(boundary: "boundary")
+
+        XCTAssertEqual(formField("response_format", in: body, boundary: "boundary"), "b64_json")
+        XCTAssertNil(formField("responseFormat", in: body, boundary: "boundary"))
+    }
+
     func testSimilarity_Similar() {
         let vector1 = [0.213123, 0.3214124, 0.1414124, 0.3214521251, 0.213123, 0.3214124, 0.1414124, 0.3214521251, 0.213123, 0.3214124, 0.1414124, 0.3214521251, 0.213123, 0.3214124, 0.1414124, 0.3214521251, 0.213123, 0.3214124, 0.1414124, 0.3214521251]
         let vector2 = [0.213123, 0.3214124, 0.1414124, 0.3214521251, 0.213123, 0.3214124, 0.1414124, 0.3214521251, 0.213123, 0.3214124, 0.1414124, 0.3214521251, 0.213123, 0.3214124, 0.1414124, 0.3214521251, 0.213123, 0.3214124, 0.1414124, 0.3214521251]
@@ -855,6 +872,16 @@ class OpenAITests: XCTestCase {
         ], model: .gpt3_5Turbo)
     }
     
+    private func formField(_ name: String, in body: Data, boundary: String) -> String? {
+        let header = "Content-Disposition: form-data; name=\"\(name)\"\r\n\r\n"
+        return String(decoding: body, as: UTF8.self)
+            .components(separatedBy: "--\(boundary)")
+            .compactMap { part in
+                part.range(of: header).map { part[$0.upperBound...].trimmingCharacters(in: .newlines) }
+            }
+            .first
+    }
+
     private func makeChatResult() -> ChatResult {
         .mock
     }
