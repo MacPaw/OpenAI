@@ -59,7 +59,7 @@ extension ImageVariationsQuery: MultipartFormDataBodyEncodable {
         let bodyBuilder = MultipartFormDataBodyBuilder(boundary: boundary, entries: [
             .file(paramName: "image", fileName: "image.png", fileData: image, contentType: "image/png"),
             .string(paramName: "model", value: model),
-            .string(paramName: "responseFormat", value: responseFormat),
+            .string(paramName: "response_format", value: responseFormat?.rawValue),
             .string(paramName: "user", value: user),
             .string(paramName: "n", value: n),
             .string(paramName: "size", value: size)

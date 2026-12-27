@@ -44,7 +44,7 @@ extension AudioTranslationQuery: MultipartFormDataBodyEncodable {
             .file(paramName: "file", fileName: fileType.fileName, fileData: file, contentType: fileType.contentType),
             .string(paramName: "model", value: model),
             .string(paramName: "prompt", value: prompt),
-            .string(paramName: "response_format", value: responseFormat),
+            .string(paramName: "response_format", value: responseFormat?.rawValue),
             .string(paramName: "temperature", value: temperature)
         ])
         return bodyBuilder.build()
