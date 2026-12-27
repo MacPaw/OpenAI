@@ -6,6 +6,9 @@ For the package’s compatibility policy, see [API stability](CONTRIBUTING.md#ap
 
 ## [Unreleased]
 
+### Fixed
+- Audio translations send `response_format` as its API value, so `.verboseJson` is sent as `verbose_json`. Image variations send the format in the `response_format` field instead of `responseFormat`. ([#534](https://github.com/MacPaw/OpenAI/pull/534))
+
 ## [0.7.0] - 2026-12-18
 
 **Breaking changes in moderation results.** Iterating `ModerationsResult.Moderation.CategoryScores` now yields `(String, Double)`. Update explicit `(String, Bool)` annotations and any code that consumes scores as flags. For Boolean flags, iterate `Categories`. Exhaustive switches over `Categories.CodingKeys` or `CategoryScores.CodingKeys` must handle the new `.illicit` and `.illicitViolent` cases. ([#505](https://github.com/MacPaw/OpenAI/pull/505))
