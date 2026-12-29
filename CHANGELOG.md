@@ -8,6 +8,7 @@ For the package’s compatibility policy, see [API stability](CONTRIBUTING.md#ap
 
 ### Fixed
 - Cancelling a stream on Linux could crash the process during concurrent requests. Streams now share a URL session on Linux, and cancellation stops only the affected task ([#437](https://github.com/MacPaw/OpenAI/issues/437)).
+- `ResponseObject.usage` now honors `ParsingOptions` when decoding `input_tokens_details.cached_tokens` and `cache_write_tokens`. Under `.fillRequiredFieldIfKeyNotFound` / `.fillRequiredFieldIfValueNotFound` (such as `ParsingOptions.relaxed`), a missing or `null` count becomes `0` instead of failing the whole response. Without parsing options, those fields stay required. Responses streaming now passes the client's parsing options into its decoder, as chat streaming already did.
 
 ## [0.7.0] - 2026-12-18
 
