@@ -7,6 +7,7 @@ For the package’s compatibility policy, see [API stability](CONTRIBUTING.md#ap
 ## [Unreleased]
 
 ### Fixed
+- `ResponseObject.usage` now honors `ParsingOptions` when decoding `input_tokens_details.cached_tokens` and `cache_write_tokens`. Under `.fillRequiredFieldIfKeyNotFound` / `.fillRequiredFieldIfValueNotFound` (such as `ParsingOptions.relaxed`), a missing or `null` count becomes `0` instead of failing the whole response. Without parsing options, those fields stay required. Responses streaming now passes the client's parsing options into its decoder, as chat streaming already did.
 - Ignoring the `CancellableRequest` returned by a completion-handler method no longer produces an "unused result" warning. `@discardableResult` is now on every such method in `OpenAIProtocol`, `ResponsesEndpointProtocol`, `OpenAI`, `ResponsesEndpoint` and `FilesEndpoint`. ([#466](https://github.com/MacPaw/OpenAI/issues/466))
 
 ## [0.7.0] - 2026-12-18
