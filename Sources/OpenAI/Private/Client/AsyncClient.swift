@@ -39,7 +39,7 @@ actor AsyncClient {
 
         if #available(iOS 15.0, macOS 12.0, tvOS 15.0, watchOS 8.0, *) {
             let (data, response) = try await session.data(for: interceptedRequest, delegate: nil)
-            return try responseHandler.interceptAndDecode(response: response, urlRequest: urlRequest, responseData: data)
+            return try responseHandler.interceptAndDecode(response: response, urlRequest: interceptedRequest, responseData: data)
         } else {
             let dataTaskStore = URLSessionDataTaskStore()
             return try await withTaskCancellationHandler {
@@ -73,7 +73,7 @@ actor AsyncClient {
         }
         if #available(iOS 15.0, macOS 12.0, tvOS 15.0, watchOS 8.0, *) {
             let (data, response) = try await session.data(for: interceptedRequest, delegate: nil)
-            return try responseHandler.interceptAndDecodeRaw(response: response, urlRequest: urlRequest, responseData: data)
+            return try responseHandler.interceptAndDecodeRaw(response: response, urlRequest: interceptedRequest, responseData: data)
         } else {
             let dataTaskStore = URLSessionDataTaskStore()
             return try await withTaskCancellationHandler {

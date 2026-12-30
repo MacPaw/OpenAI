@@ -15,6 +15,7 @@ final class MockMiddleware: OpenAIMiddleware, @unchecked Sendable {
     var interceptRequestReturnValue: URLRequest?
     var interceptStreamingDataReturnValue: Data?
     var interceptResponseReturnValue: (response: URLResponse?, data: Data?)?
+    var interceptResponseRequests: [URLRequest] = []
     
     func intercept(request: URLRequest) -> URLRequest {
         interceptRequestReturnValue ?? request
@@ -25,6 +26,7 @@ final class MockMiddleware: OpenAIMiddleware, @unchecked Sendable {
     }
     
     func intercept(response: URLResponse?, request: URLRequest, data: Data?) -> (response: URLResponse?, data: Data?) {
-        interceptResponseReturnValue ?? (response, data)
+        interceptResponseRequests.append(request)
+        return interceptResponseReturnValue ?? (response, data)
     }
 }

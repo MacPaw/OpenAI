@@ -45,6 +45,30 @@ struct CombineClientTests {
         let _: AnyPublisher<AudioSpeechResult, Error> = client.performSpeechRequest(request: JSONRequest<AudioSpeechResult>(url: originalURL))
         #expect(mockSession.dataTaskPublisherCalls[0].request.url == interceptedURL)
     }
+
+    @Test func interceptResponseReceivesInterceptedRequest() async throws {
+        mockSession.dataTask = try DataTaskMock.successfulJson(with: ChatResult.mock)
+        mockMiddleware.interceptRequestReturnValue = .init(url: interceptedURL)
+        let publisher: AnyPublisher<ChatResult, Error> = client.performRequest(request: JSONRequest<ChatResult>(url: originalURL))
+        _ = publisher.sink(receiveCompletion: { _ in }, receiveValue: { _ in })
+        #expect(mockMiddleware.interceptResponseRequests.map(\.url) == [interceptedURL])
+    }
+
+    @Test func interceptRawDataResponseReceivesInterceptedRequest() async throws {
+        mockSession.dataTask = try DataTaskMock.successfulJson(with: AudioSpeechResult(audio: .init()))
+        mockMiddleware.interceptRequestReturnValue = .init(url: interceptedURL)
+        let publisher: AnyPublisher<Data, Error> = client.performRawDataRequest(request: JSONRequest<AudioSpeechResult>(url: originalURL))
+        _ = publisher.sink(receiveCompletion: { _ in }, receiveValue: { _ in })
+        #expect(mockMiddleware.interceptResponseRequests.map(\.url) == [interceptedURL])
+    }
+
+    @Test func interceptSpeechResponseReceivesInterceptedRequest() async throws {
+        mockSession.dataTask = try DataTaskMock.successfulJson(with: AudioSpeechResult(audio: .init()))
+        mockMiddleware.interceptRequestReturnValue = .init(url: interceptedURL)
+        let publisher: AnyPublisher<AudioSpeechResult, Error> = client.performSpeechRequest(request: JSONRequest<AudioSpeechResult>(url: originalURL))
+        _ = publisher.sink(receiveCompletion: { _ in }, receiveValue: { _ in })
+        #expect(mockMiddleware.interceptResponseRequests.map(\.url) == [interceptedURL])
+    }
 }
 #endif
 #endif

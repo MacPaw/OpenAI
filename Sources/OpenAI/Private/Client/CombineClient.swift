@@ -35,7 +35,7 @@ final class CombineClient: Sendable {
             return session
                 .dataTaskPublisher(for: interceptedRequest)
                 .tryMap { (data, response) in
-                    try self.responseHandler.interceptAndDecode(response: response, urlRequest: urlRequest, responseData: data)
+                    try self.responseHandler.interceptAndDecode(response: response, urlRequest: interceptedRequest, responseData: data)
                 }.eraseToAnyPublisher()
         } catch {
             return Fail(outputType: ResultType.self, failure: error)
@@ -58,7 +58,7 @@ final class CombineClient: Sendable {
             return session
                 .dataTaskPublisher(for: interceptedRequest)
                 .tryMap { (data, response) in
-                    try self.responseHandler.interceptAndDecodeRaw(response: response, urlRequest: urlRequest, responseData: data)
+                    try self.responseHandler.interceptAndDecodeRaw(response: response, urlRequest: interceptedRequest, responseData: data)
                 }.eraseToAnyPublisher()
         } catch {
             return Fail(outputType: Data.self, failure: error)

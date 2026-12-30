@@ -44,5 +44,32 @@ struct AsyncClientTests {
         let _: AudioSpeechResult = try await client.performSpeechRequest(request: JSONRequest<AudioSpeechResult>(url: originalURL))
         #expect(mockSession.dataAsyncCalls[0].request.url == interceptedURL)
     }
+
+    @Test func interceptResponseReceivesInterceptedRequest() async throws {
+        mockSession.dataTask = try DataTaskMock.successfulJson(with: ChatResult.mock)
+        mockMiddleware.interceptRequestReturnValue = .init(url: interceptedURL)
+        let _: ChatResult = try await client.performRequest(request: JSONRequest<ChatResult>(url: originalURL))
+        #expect(mockMiddleware.interceptResponseRequests.map(\.url) == [interceptedURL])
+    }
+
+    @Test func interceptRawDataResponseReceivesInterceptedRequest() async throws {
+        mockSession.dataTask = try DataTaskMock.successfulJson(with: AudioSpeechResult(audio: .init()))
+        mockMiddleware.interceptRequestReturnValue = .init(url: interceptedURL)
+        let _: Data = try await client.performRawDataRequest(request: JSONRequest<AudioSpeechResult>(url: originalURL))
+        #expect(mockMiddleware.interceptResponseRequests.map(\.url) == [interceptedURL])
+    }
+
+    @Test func interceptSpeechResponseReceivesInterceptedRequest() async throws {
+        mockSession.dataTask = try DataTaskMock.successfulJson(with: AudioSpeechResult(audio: .init()))
+        mockMiddleware.interceptRequestReturnValue = .init(url: interceptedURL)
+        let _: AudioSpeechResult = try await client.performSpeechRequest(request: JSONRequest<AudioSpeechResult>(url: originalURL))
+        #expect(mockMiddleware.interceptResponseRequests.map(\.url) == [interceptedURL])
+    }
+
+    @Test func interceptResponsePreservesOriginalRequestWithoutModification() async throws {
+        mockSession.dataTask = try DataTaskMock.successfulJson(with: ChatResult.mock)
+        let _: ChatResult = try await client.performRequest(request: JSONRequest<ChatResult>(url: originalURL))
+        #expect(mockMiddleware.interceptResponseRequests.map(\.url) == [originalURL])
+    }
 }
 #endif
