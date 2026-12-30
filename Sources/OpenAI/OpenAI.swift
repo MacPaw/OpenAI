@@ -58,6 +58,150 @@ final public class OpenAI: OpenAIProtocol, @unchecked Sendable {
             self.customHeaders = customHeaders
             self.parsingOptions = parsingOptions
         }
+
+        /// Creates a configuration from a base `URL`.
+        ///
+        /// Defaults `port` to `443` for `https` and `80` for `http` when omitted from `baseURL`.
+        /// Preserves root-mounted endpoints (empty `basePath`) and strips trailing slashes from `basePath`.
+        /// Returns `nil` if `baseURL` is not an `http` or `https` URL with a non-empty host, has an invalid port,
+        /// or contains userinfo, query items, or a fragment.
+        public init?(
+            token: String?,
+            baseURL: URL,
+            organizationIdentifier: String? = nil,
+            timeoutInterval: TimeInterval = 60.0,
+            customHeaders: [String: String] = [:],
+            parsingOptions: ParsingOptions = []
+        ) {
+            guard let components = URLComponents(url: baseURL, resolvingAgainstBaseURL: true) else {
+                return nil
+            }
+            self.init(
+                token: token,
+                components: components,
+                organizationIdentifier: organizationIdentifier,
+                timeoutInterval: timeoutInterval,
+                customHeaders: customHeaders,
+                parsingOptions: parsingOptions
+            )
+        }
+
+        /// Creates a configuration from a base URL string.
+        ///
+        /// Trims surrounding whitespace and newlines, defaults `port` to `443` for `https` and `80` for `http`
+        /// when omitted, preserves root-mounted endpoints (empty `basePath`), and strips trailing slashes from `basePath`.
+        /// Returns `nil` if `baseURL` is empty or not a valid `http`/`https` URL.
+        public init?(
+            token: String?,
+            baseURL: String,
+            organizationIdentifier: String? = nil,
+            timeoutInterval: TimeInterval = 60.0,
+            customHeaders: [String: String] = [:],
+            parsingOptions: ParsingOptions = []
+        ) {
+            let trimmed = baseURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty,
+                  let components = URLComponents(string: trimmed) else {
+                return nil
+            }
+            self.init(
+                token: token,
+                components: components,
+                organizationIdentifier: organizationIdentifier,
+                timeoutInterval: timeoutInterval,
+                customHeaders: customHeaders,
+                parsingOptions: parsingOptions
+            )
+        }
+
+        private init?(
+            token: String?,
+            components: URLComponents,
+            organizationIdentifier: String?,
+            timeoutInterval: TimeInterval,
+            customHeaders: [String: String],
+            parsingOptions: ParsingOptions
+        ) {
+            guard
+                let scheme = components.scheme?.lowercased(),
+                scheme == "http" || scheme == "https",
+                let host = components.host,
+                !host.isEmpty,
+                components.user == nil,
+                components.password == nil,
+                components.query == nil,
+                components.fragment == nil,
+                components.url != nil
+            else {
+                return nil
+            }
+
+            let port = components.port ?? (scheme == "https" ? 443 : 80)
+            guard (1...65_535).contains(port) else {
+                return nil
+            }
+
+            var path = components.path
+            while path.hasSuffix("/") {
+                path.removeLast()
+            }
+
+            self.init(
+                token: token,
+                organizationIdentifier: organizationIdentifier,
+                host: host,
+                port: port,
+                scheme: scheme,
+                basePath: path,
+                timeoutInterval: timeoutInterval,
+                customHeaders: customHeaders,
+                parsingOptions: parsingOptions
+            )
+        }
+
+        /// Creates a configuration from process environment variables (`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_ORG_ID`).
+        ///
+        /// Intended for server-side Swift, CLI tools, and tests. Do not embed API keys in client apps distributed to end users.
+        ///
+        /// - Returns: A configured `OpenAI.Configuration`, or `nil` if `OPENAI_BASE_URL` is invalid or neither
+        ///   `OPENAI_API_KEY` nor `OPENAI_BASE_URL` is set.
+        public static func fromEnvironment(
+            _ environment: [String: String] = ProcessInfo.processInfo.environment,
+            organizationIdentifier: String? = nil,
+            timeoutInterval: TimeInterval = 60.0,
+            customHeaders: [String: String] = [:],
+            parsingOptions: ParsingOptions = []
+        ) -> Configuration? {
+            let trimmedKey = environment["OPENAI_API_KEY"]?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let token = (trimmedKey?.isEmpty == false) ? trimmedKey : nil
+
+            let trimmedOrg = environment["OPENAI_ORG_ID"]?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let resolvedOrg = organizationIdentifier ?? ((trimmedOrg?.isEmpty == false) ? trimmedOrg : nil)
+
+            let trimmedBaseURL = environment["OPENAI_BASE_URL"]?.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let baseURL = trimmedBaseURL, !baseURL.isEmpty {
+                return Configuration(
+                    token: token,
+                    baseURL: baseURL,
+                    organizationIdentifier: resolvedOrg,
+                    timeoutInterval: timeoutInterval,
+                    customHeaders: customHeaders,
+                    parsingOptions: parsingOptions
+                )
+            }
+
+            guard let token else {
+                return nil
+            }
+
+            return Configuration(
+                token: token,
+                organizationIdentifier: resolvedOrg,
+                timeoutInterval: timeoutInterval,
+                customHeaders: customHeaders,
+                parsingOptions: parsingOptions
+            )
+        }
     }
     
     let client: Client

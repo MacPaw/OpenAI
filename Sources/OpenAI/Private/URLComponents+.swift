@@ -18,8 +18,8 @@ extension URLComponents {
         components.port = configuration.port
         
         let pathComponents = [configuration.basePath, path]
-            .filter { !$0.isEmpty }
             .map { $0.trimmingCharacters(in: ["/"]) }
+            .filter { !$0.isEmpty }
         
         components.path = "/" + pathComponents.joined(separator: "/")
         return components
