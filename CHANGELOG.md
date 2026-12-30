@@ -16,6 +16,7 @@ For the package’s compatibility policy, see [API stability](CONTRIBUTING.md#ap
 - `ChatResult.systemFingerprint`, which the OpenAI API marks as deprecated.
 
 ### Fixed
+- `ResponseObject.usage` now honors `ParsingOptions` when decoding `input_tokens_details.cached_tokens` and `cache_write_tokens`. Under `.fillRequiredFieldIfKeyNotFound` / `.fillRequiredFieldIfValueNotFound` (such as `ParsingOptions.relaxed`), a missing or `null` count becomes `0` instead of failing the whole response. Without parsing options, those fields stay required. Responses streaming now passes the client's parsing options into its decoder, as chat streaming already did.
 - `usage` in `ChatResult` and `ChatStreamResult` is no longer `nil` when `prompt_tokens_details` omits `audio_tokens` or `cached_tokens`.
 - Chat responses with `"service_tier": "scale"` no longer fail to decode.
 
