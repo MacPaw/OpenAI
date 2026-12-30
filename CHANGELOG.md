@@ -7,6 +7,7 @@ For the package’s compatibility policy, see [API stability](CONTRIBUTING.md#ap
 ## [Unreleased]
 
 ### Fixed
+- `ResponseObject.usage` now honors `ParsingOptions` when decoding `input_tokens_details.cached_tokens` and `cache_write_tokens`. Under `.fillRequiredFieldIfKeyNotFound` / `.fillRequiredFieldIfValueNotFound` (such as `ParsingOptions.relaxed`), a missing or `null` count becomes `0` instead of failing the whole response. Without parsing options, those fields stay required. Responses streaming now passes the client's parsing options into its decoder, as chat streaming already did.
 - A saved `ChatQuery`, conversation or `EmbeddingsQuery` can be decoded again. Decoding failed on text and content parts in system, developer, assistant and tool messages, and on `stop`, `toolChoice` and the embeddings `input`. `ChatQuery.ResponseFormat` was always decoded as `.text`; it now keeps its value and throws on an unknown type. ([#379](https://github.com/MacPaw/OpenAI/issues/379))
 
 ## [0.7.0] - 2026-12-18
