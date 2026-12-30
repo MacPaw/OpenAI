@@ -7,6 +7,7 @@ For the package’s compatibility policy, see [API stability](CONTRIBUTING.md#ap
 ## [Unreleased]
 
 ### Fixed
+- `ResponseObject.usage` now honors `ParsingOptions` when decoding `input_tokens_details.cached_tokens` and `cache_write_tokens`. Under `.fillRequiredFieldIfKeyNotFound` / `.fillRequiredFieldIfValueNotFound` (such as `ParsingOptions.relaxed`), a missing or `null` count becomes `0` instead of failing the whole response. Without parsing options, those fields stay required. Responses streaming now passes the client's parsing options into its decoder, as chat streaming already did.
 - Image edits send `size` as the API value (`1024x1024`) instead of the Swift case name (`_1024`). `response_format` is encoded from its raw value, the same way as `quality`.
 
 ## [0.7.0] - 2026-12-18
