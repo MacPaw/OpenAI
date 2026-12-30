@@ -12,13 +12,16 @@ final class ModelResponseEventsStreamInterpreter: @unchecked Sendable, StreamInt
     private let parser = ServerSentEventsStreamParser()
     private var onEventDispatched: ((ResponseStreamEvent) -> Void)?
     private var onError: ((Error) -> Void)?
-    private let decoder = JSONDecoder()
+    private let decoder: JSONDecoder
     
     enum InterpreterError: DescribedError {
         case unknownEventType(String)
     }
     
-    init () {
+    init(parsingOptions: ParsingOptions = []) {
+        let decoder = JSONDecoder()
+        decoder.userInfo[.parsingOptions] = parsingOptions
+        self.decoder = decoder
         parser.setCallbackClosures { [weak self] event in
             guard let self else {
                 return

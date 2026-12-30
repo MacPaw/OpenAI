@@ -7,6 +7,7 @@ For the package’s compatibility policy, see [API stability](CONTRIBUTING.md#ap
 ## [Unreleased]
 
 ### Fixed
+- `ResponseObject.usage` now honors `ParsingOptions` when decoding `input_tokens_details.cached_tokens` and `cache_write_tokens`. Under `.fillRequiredFieldIfKeyNotFound` / `.fillRequiredFieldIfValueNotFound` (such as `ParsingOptions.relaxed`), a missing or `null` count becomes `0` instead of failing the whole response. Without parsing options, those fields stay required. Responses streaming now passes the client's parsing options into its decoder, as chat streaming already did.
 - When the API reports a failure in an `error` object after a stream has started, Responses streaming now throws `APIErrorResponse` with the API's message instead of a `DecodingError` or `unknownEventType`. Chat streaming does the same for events named `error`, which previously failed with `unhandledStreamEventType`.
 
 ## [0.7.0] - 2026-12-18
