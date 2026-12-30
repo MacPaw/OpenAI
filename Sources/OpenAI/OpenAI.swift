@@ -169,6 +169,7 @@ final public class OpenAI: OpenAIProtocol, @unchecked Sendable {
         )
     }
     
+    @discardableResult
     public func threadsAddMessage(
         threadId: String,
         query: MessageQuery,
@@ -180,6 +181,7 @@ final public class OpenAI: OpenAIProtocol, @unchecked Sendable {
         )
     }
     
+    @discardableResult
     public func threadsMessages(
         threadId: String,
         before: String? = nil,
@@ -191,6 +193,7 @@ final public class OpenAI: OpenAIProtocol, @unchecked Sendable {
         )
     }
     
+    @discardableResult
     public func runRetrieve(threadId: String, runId: String, completion: @escaping @Sendable (Result<RunResult, Error>) -> Void) -> CancellableRequest {
         performRequest(
             request: makeRunRetrieveRequest(threadId, runId),
@@ -198,6 +201,7 @@ final public class OpenAI: OpenAIProtocol, @unchecked Sendable {
         )
     }
     
+    @discardableResult
     public func runRetrieveSteps(
         threadId: String,
         runId: String,
@@ -210,6 +214,7 @@ final public class OpenAI: OpenAIProtocol, @unchecked Sendable {
         )
     }
     
+    @discardableResult
     public func runSubmitToolOutputs(
         threadId: String,
         runId: String,
@@ -222,6 +227,7 @@ final public class OpenAI: OpenAIProtocol, @unchecked Sendable {
         )
     }
     
+    @discardableResult
     public func runs(threadId: String, query: RunsQuery, completion: @escaping @Sendable (Result<RunResult, Error>) -> Void) -> CancellableRequest {
         performRequest(
             request: makeRunsRequest(threadId, query),
@@ -229,6 +235,7 @@ final public class OpenAI: OpenAIProtocol, @unchecked Sendable {
         )
     }
 
+    @discardableResult
     public func threads(query: ThreadsQuery, completion: @escaping @Sendable (Result<ThreadsResult, Error>) -> Void) -> CancellableRequest {
         performRequest(
             request: makeThreadsRequest(query),
@@ -236,6 +243,7 @@ final public class OpenAI: OpenAIProtocol, @unchecked Sendable {
         )
     }
     
+    @discardableResult
     public func threadRun(query: ThreadRunQuery, completion: @escaping @Sendable (Result<RunResult, Error>) -> Void) -> CancellableRequest {
         performRequest(
             request: makeThreadRunRequest(query),
@@ -243,6 +251,7 @@ final public class OpenAI: OpenAIProtocol, @unchecked Sendable {
         )
     }
     
+    @discardableResult
     public func assistants(after: String? = nil, completion: @escaping @Sendable (Result<AssistantsResult, Error>) -> Void) -> CancellableRequest {
         performRequest(
             request: makeAssistantsRequest(after),
@@ -250,6 +259,7 @@ final public class OpenAI: OpenAIProtocol, @unchecked Sendable {
         )
     }
     
+    @discardableResult
     public func assistantCreate(query: AssistantsQuery, completion: @escaping @Sendable (Result<AssistantResult, Error>) -> Void) -> CancellableRequest {
         performRequest(
             request: makeAssistantCreateRequest(query),
@@ -257,6 +267,7 @@ final public class OpenAI: OpenAIProtocol, @unchecked Sendable {
         )
     }
     
+    @discardableResult
     public func assistantModify(query: AssistantsQuery, assistantId: String, completion: @escaping @Sendable (Result<AssistantResult, Error>) -> Void) -> CancellableRequest {
         performRequest(
             request: makeAssistantModifyRequest(assistantId, query),
@@ -265,6 +276,7 @@ final public class OpenAI: OpenAIProtocol, @unchecked Sendable {
     }
     
     @available(*, deprecated, message: "Use files.create(query:), which returns the full file object.")
+    @discardableResult
     public func files(query: CreateFileQuery, completion: @escaping @Sendable (Result<FilesResult, Error>) -> Void) -> CancellableRequest {
         performRequest(
             request: makeFilesRequest(query: query),
@@ -272,26 +284,32 @@ final public class OpenAI: OpenAIProtocol, @unchecked Sendable {
         )
     }
 
+    @discardableResult
     public func images(query: ImagesQuery, completion: @escaping @Sendable (Result<ImagesResult, Error>) -> Void) -> CancellableRequest {
         performRequest(request: makeImagesRequest(query: query), completion: completion)
     }
     
+    @discardableResult
     public func imageEdits(query: ImageEditsQuery, completion: @escaping @Sendable (Result<ImagesResult, Error>) -> Void) -> CancellableRequest {
         performRequest(request: makeImageEditsRequest(query: query), completion: completion)
     }
     
+    @discardableResult
     public func imageVariations(query: ImageVariationsQuery, completion: @escaping @Sendable (Result<ImagesResult, Error>) -> Void) -> CancellableRequest {
         performRequest(request: makeImageVariationsRequest(query: query), completion: completion)
     }
     
+    @discardableResult
     public func embeddings(query: EmbeddingsQuery, completion: @escaping @Sendable (Result<EmbeddingsResult, Error>) -> Void) -> CancellableRequest {
         performRequest(request: makeEmbeddingsRequest(query: query), completion: completion)
     }
     
+    @discardableResult
     public func chats(query: ChatQuery, completion: @escaping @Sendable (Result<ChatResult, Error>) -> Void) -> CancellableRequest {
         performRequest(request: makeChatsRequest(query: query.makeNonStreamable()), completion: completion)
     }
     
+    @discardableResult
     public func chatsStream(query: ChatQuery, onResult: @escaping @Sendable (Result<ChatStreamResult, Error>) -> Void, completion: (@Sendable (Error?) -> Void)?) -> CancellableRequest {
         performStreamingRequest(
             request: JSONRequest<ChatStreamResult>(body: query.makeStreamable(), url: buildURL(path: .chats)),
@@ -300,22 +318,27 @@ final public class OpenAI: OpenAIProtocol, @unchecked Sendable {
         )
     }
     
+    @discardableResult
     public func model(query: ModelQuery, completion: @escaping @Sendable (Result<ModelResult, Error>) -> Void) -> CancellableRequest {
         performRequest(request: makeModelRequest(query: query), completion: completion)
     }
     
+    @discardableResult
     public func models(completion: @escaping @Sendable (Result<ModelsResult, Error>) -> Void) -> CancellableRequest {
         performRequest(request: makeModelsRequest(), completion: completion)
     }
     
+    @discardableResult
     public func moderations(query: ModerationsQuery, completion: @escaping @Sendable (Result<ModerationsResult, Error>) -> Void) -> CancellableRequest {
         performRequest(request: makeModerationsRequest(query: query), completion: completion)
     }
     
+    @discardableResult
     public func audioTranscriptions(query: AudioTranscriptionQuery, completion: @escaping @Sendable (Result<AudioTranscriptionResult, Error>) -> Void) -> CancellableRequest {
         performRequest(request: makeAudioTranscriptionsRequest(query: query), completion: completion)
     }
     
+    @discardableResult
     public func audioTranscriptionsVerbose(
         query: AudioTranscriptionQuery,
         completion: @escaping @Sendable (Result<AudioTranscriptionVerboseResult, Error>) -> Void
@@ -328,6 +351,7 @@ final public class OpenAI: OpenAIProtocol, @unchecked Sendable {
         return performRequest(request: makeAudioTranscriptionsRequest(query: query), completion: completion)
     }
     
+    @discardableResult
     public func audioTranscriptionStream(query: AudioTranscriptionQuery, onResult: @escaping @Sendable (Result<AudioTranscriptionStreamResult, Error>) -> Void, completion: (@Sendable (Error?) -> Void)?) -> CancellableRequest {
         performStreamingRequest(
             request: makeAudioTranscriptionsRequest(query: query.makeStreamable()),
@@ -336,14 +360,17 @@ final public class OpenAI: OpenAIProtocol, @unchecked Sendable {
         )
     }
     
+    @discardableResult
     public func audioTranslations(query: AudioTranslationQuery, completion: @escaping @Sendable (Result<AudioTranslationResult, Error>) -> Void) -> CancellableRequest {
         performRequest(request: makeAudioTranslationsRequest(query: query), completion: completion)
     }
     
+    @discardableResult
     public func audioCreateSpeech(query: AudioSpeechQuery, completion: @escaping @Sendable (Result<AudioSpeechResult, Error>) -> Void) -> CancellableRequest {
         performSpeechRequest(request: makeAudioCreateSpeechRequest(query: query), completion: completion)
     }
     
+    @discardableResult
     public func audioCreateSpeechStream(query: AudioSpeechQuery, onResult: @escaping @Sendable (Result<AudioSpeechResult, Error>) -> Void, completion: (@Sendable (Error?) -> Void)?) -> CancellableRequest {
         performSpeechStreamingRequest(
             request: JSONRequest<AudioSpeechResult>(body: query, url: buildURL(path: .audioSpeech)),

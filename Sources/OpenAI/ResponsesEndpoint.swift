@@ -33,6 +33,7 @@ public final class ResponsesEndpoint: ResponsesEndpointProtocol, Sendable {
         self.configuration = configuration
     }
     
+    @discardableResult
     public func createResponse(query: CreateModelResponseQuery, completion: @Sendable @escaping (Result<ResponseObject, any Error>) -> Void) -> any CancellableRequest {
         client.performRequest(
             request: makeCreateResponseRequest(query: query),
@@ -40,6 +41,7 @@ public final class ResponsesEndpoint: ResponsesEndpointProtocol, Sendable {
         )
     }
     
+    @discardableResult
     public func createResponseStreaming(
         query: CreateModelResponseQuery,
         onResult: @escaping @Sendable (Result<ResponseStreamEvent, Error>) -> Void,
@@ -74,6 +76,7 @@ public final class ResponsesEndpoint: ResponsesEndpointProtocol, Sendable {
 
 extension ResponsesEndpoint {
     
+    @discardableResult
     public func retrieveResponse(query: RetrieveModelResponseQuery, completion: @escaping @Sendable (Result<ResponseObject, any Error>) -> Void) -> any CancellableRequest {
         client.performRequest(request: makeRetrieveResponseRequest(query: query),
                               completion: completion)
@@ -89,6 +92,7 @@ extension ResponsesEndpoint {
 
 extension ResponsesEndpoint {
     
+    @discardableResult
     public func cancelResponse(id: String, completion: @escaping @Sendable (Result<ResponseObject, any Error>) -> Void) -> any CancellableRequest {
         client.performRequest(request: makeCancelResponseRequest(id: id),
                               completion: completion)
