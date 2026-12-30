@@ -7,6 +7,7 @@ For the package’s compatibility policy, see [API stability](CONTRIBUTING.md#ap
 ## [Unreleased]
 
 ### Fixed
+- `EmbeddingsResult` now honors `ParsingOptions`: under `.fillRequiredFieldIfKeyNotFound` / `.fillRequiredFieldIfValueNotFound` (such as `ParsingOptions.relaxed`) a missing or `null` `usage` decodes as zero token counts, missing counts inside `usage` as `0`, a missing `object` as `"list"` and a missing `model` as `""`, instead of failing the whole embeddings call on OpenAI-compatible providers that omit them. Decoding without parsing options is unchanged.
 - `ResponseObject.usage` now honors `ParsingOptions` when decoding `input_tokens_details.cached_tokens` and `cache_write_tokens`. Under `.fillRequiredFieldIfKeyNotFound` / `.fillRequiredFieldIfValueNotFound` (such as `ParsingOptions.relaxed`), a missing or `null` count becomes `0` instead of failing the whole response. Without parsing options, those fields stay required. Responses streaming now passes the client's parsing options into its decoder, as chat streaming already did.
 
 ## [0.7.0] - 2026-12-18
