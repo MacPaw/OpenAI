@@ -40,6 +40,74 @@ final class ModelResponseEventsStreamInterpreterTests: XCTestCase {
         XCTAssertTrue(receivedError is APIErrorResponse, "Expected received error to be of type APIErrorResponse.")
     }
 
+    func testNestedErrorEventReportsApiError() async throws {
+        do {
+            let event = try await parseEvent(
+                type: "error",
+                payload: [
+                    "sequence_number": 2,
+                    "error": Self.quotaError
+                ]
+            )
+            XCTFail("Expected an API error, got \(event)")
+        } catch let error as APIErrorResponse {
+            XCTAssertEqual(error.error.message, "You exceeded your current quota")
+            XCTAssertEqual(error.error.code, "insufficient_quota")
+        }
+    }
+
+    func testErrorObjectInEventOfUnknownTypeReportsApiError() async throws {
+        do {
+            let event = try await parseEvent(type: "message", payload: ["error": Self.quotaError])
+            XCTFail("Expected an API error, got \(event)")
+        } catch let error as APIErrorResponse {
+            XCTAssertEqual(error.error.message, "You exceeded your current quota")
+            XCTAssertEqual(error.error.code, "insufficient_quota")
+        }
+    }
+
+    func testFlatErrorEventIsDispatched() async throws {
+        let receivedEvent = try await parseEvent(
+            type: "error",
+            payload: [
+                "sequence_number": 2,
+                "code": "server_error",
+                "message": "The server had an error",
+                "param": NSNull()
+            ]
+        )
+
+        guard case .error(let event) = receivedEvent else {
+            XCTFail("Expected .error, got \(receivedEvent)")
+            return
+        }
+        XCTAssertEqual(event.message, "The server had an error")
+        XCTAssertEqual(event.code, "server_error")
+    }
+
+    func testMalformedEventWithoutErrorObjectReportsDecodingError() async throws {
+        do {
+            let event = try await parseEvent(
+                type: "error",
+                payload: [
+                    "sequence_number": 2,
+                    "code": "server_error",
+                    "param": NSNull()
+                ]
+            )
+            XCTFail("Expected a missing message error, got \(event)")
+        } catch DecodingError.keyNotFound(let key, _) {
+            XCTAssertEqual(key.stringValue, "message")
+        }
+    }
+
+    private static let quotaError: [String: Any] = [
+        "type": "insufficient_quota",
+        "code": "insufficient_quota",
+        "message": "You exceeded your current quota",
+        "param": NSNull()
+    ]
+
     func testParsesOutputTextDeltaUsingPayloadType() async throws {
         let expectation = XCTestExpectation(description: "OutputText delta event received")
         var receivedEvent: ResponseStreamEvent?
