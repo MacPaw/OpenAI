@@ -638,6 +638,54 @@ class OpenAITestsDecoder: XCTestCase {
         try decode(data, expectedValue)
     }
     
+    func testAudioTranscriptionsWithTokenUsage() async throws {
+        let data = """
+        {
+          "text": "Hello, world!",
+          "usage": {
+            "type": "tokens",
+            "input_tokens": 14,
+            "input_token_details": {
+              "text_tokens": 10,
+              "audio_tokens": 4
+            },
+            "output_tokens": 101,
+            "total_tokens": 115
+          }
+        }
+        """
+        
+        let expectedValue = AudioTranscriptionResult(
+            text: "Hello, world!",
+            usage: .TranscriptTextUsageTokens(.init(
+                _type: .tokens,
+                inputTokens: 14,
+                inputTokenDetails: .init(textTokens: 10, audioTokens: 4),
+                outputTokens: 101,
+                totalTokens: 115
+            ))
+        )
+        try decode(data, expectedValue)
+    }
+    
+    func testAudioTranscriptionsWithDurationUsage() async throws {
+        let data = """
+        {
+          "text": "Hello, world!",
+          "usage": {
+            "type": "duration",
+            "seconds": 3
+          }
+        }
+        """
+        
+        let expectedValue = AudioTranscriptionResult(
+            text: "Hello, world!",
+            usage: .TranscriptTextUsageDuration(.init(_type: .duration, seconds: 3))
+        )
+        try decode(data, expectedValue)
+    }
+    
     func testAudioAudioTranslationResults() async throws {
         let data = """
         {

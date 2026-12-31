@@ -9,6 +9,7 @@ For the package’s compatibility policy, see [API stability](CONTRIBUTING.md#ap
 **Breaking changes in chat results.** `audioTokens` and `cachedTokens` in `ChatResult.CompletionUsage.PromptTokensDetails` are now `Int?`, because the API doesn't always send them. Where you need a number, use `?? 0`. A missing value is now `nil` with every `ParsingOptions` value, including `.relaxed`, which previously decoded it as `0`. Exhaustive switches over `ServiceTier` must handle the new `.scale` and `.fast` cases, and those over `ChatResult.CodingKeys` must handle `.metadata` and `.moderation`.
 
 ### Added
+- `AudioTranscriptionResult.usage` decodes the `usage` object returned with `json` transcriptions as token usage or duration usage, and is `nil` when the response has none. ([#525](https://github.com/MacPaw/OpenAI/pull/525))
 - `ChatResult` now has `metadata` and `moderation`. In its `usage`, `promptTokensDetails` has `textTokens`, `imageTokens` and `cacheWriteTokens`, and `completionTokensDetails` has `textTokens`. The `usage` additions also apply to `ChatStreamResult`.
 - `ServiceTier.scale` and `ServiceTier.fast`.
 
@@ -16,6 +17,7 @@ For the package’s compatibility policy, see [API stability](CONTRIBUTING.md#ap
 - `ChatResult.systemFingerprint`, which the OpenAI API marks as deprecated.
 
 ### Fixed
+- `EmbeddingsResult` now honors `ParsingOptions`: under `.fillRequiredFieldIfKeyNotFound` / `.fillRequiredFieldIfValueNotFound` (such as `ParsingOptions.relaxed`) a missing or `null` `usage` decodes as zero token counts, missing counts inside `usage` as `0`, a missing `object` as `"list"` and a missing `model` as `""`, instead of failing the whole embeddings call on OpenAI-compatible providers that omit them. Decoding without parsing options is unchanged.
 - `ResponseObject.usage` now honors `ParsingOptions` when decoding `input_tokens_details.cached_tokens` and `cache_write_tokens`. Under `.fillRequiredFieldIfKeyNotFound` / `.fillRequiredFieldIfValueNotFound` (such as `ParsingOptions.relaxed`), a missing or `null` count becomes `0` instead of failing the whole response. Without parsing options, those fields stay required. Responses streaming now passes the client's parsing options into its decoder, as chat streaming already did.
 - `usage` in `ChatResult` and `ChatStreamResult` is no longer `nil` when `prompt_tokens_details` omits `audio_tokens` or `cached_tokens`.
 - Chat responses with `"service_tier": "scale"` no longer fail to decode.
