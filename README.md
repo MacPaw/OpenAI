@@ -140,7 +140,7 @@ For Swift Concurrency calls, you can simply cancel the calling task, and corresp
 ```swift
 let task = Task {
     do {
-        let chatResult = try await openAIClient.chats(query: .init(messages: [], model: "asd"))
+        let chatResult = try await openAI.chats(query: .init(messages: [], model: "asd"))
     } catch {
         // Handle cancellation or error
     }
@@ -154,8 +154,8 @@ task.cancel()
 
 When you call any of the closure-based API methods, it returns discardable `CancellableRequest`. Hold a reference to it to be able to cancel the request later.
 ```swift
-let cancellableRequest = object.chats(query: query, completion: { _ in })
-cancellableReques
+let cancellableRequest = openAI.chats(query: query, completion: { _ in })
+cancellableRequest.cancelRequest()
 ```
 
 </details>
@@ -165,7 +165,7 @@ cancellableReques
 In Combine, use a default cancellation mechanism. Just discard the reference to a subscription, or call `cancel()` on it.
 
 ```swift
-let subscription = openAIClient
+let subscription = openAI
     .images(query: query)
     .sink(receiveCompletion: { completion in }, receiveValue: { imagesResult in })
     
