@@ -97,8 +97,25 @@ final class ServerSentEventsStreamParserTests: XCTestCase {
         XCTAssertEqual(events[1].decodedData, "value2")
     }
     
+    func testCarriageReturnDispatchesWithoutWaitingForAnotherChunk() {
+        XCTAssertEqual(parse("data: one\r\r").map(\.decodedData), ["one"])
+    }
+
+    func testMixedLineEndingsAcrossChunkBoundaries() {
+        let input = "data: one\r\ndata: two\r\rdata: three\n\r\n"
+        let bytes = Data(input.utf8)
+        for offset in 0...bytes.count {
+            let chunks = [Data(bytes.prefix(offset)), Data(bytes.dropFirst(offset))]
+            XCTAssertEqual(parse(chunks).map(\.decodedData), ["one\ntwo", "three"], "Split at byte \(offset)")
+        }
+    }
+
     // Helper
     func parse(_ raw: String) -> [ServerSentEventsStreamParser.Event] {
+        parse([Data(raw.utf8)])
+    }
+
+    func parse(_ chunks: [Data]) -> [ServerSentEventsStreamParser.Event] {
         let parser = ServerSentEventsStreamParser()
         let resultsActor = ResultsActor()
         parser.setCallbackClosures(onEventDispatched: { event in
@@ -106,7 +123,9 @@ final class ServerSentEventsStreamParserTests: XCTestCase {
             resultsActor.results.append(event)
         }, onError: { error in
         })
-        parser.processData(data: raw.data(using: .utf8)!)
+        for chunk in chunks {
+            parser.processData(data: chunk)
+        }
         return resultsActor.results
     }
 }

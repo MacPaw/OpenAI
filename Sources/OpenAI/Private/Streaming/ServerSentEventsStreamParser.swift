@@ -19,6 +19,7 @@ final class ServerSentEventsStreamParser: @unchecked Sendable {
     private var retry: Int?
     private var lastEventIdBuffer: String?
     private var incompleteLine: Data?
+    private var previousWasCR = false
     
     private let cr: UInt8 = 0x0D // carriage return
     private let lf: UInt8 = 0x0A // line feed
@@ -80,41 +81,26 @@ final class ServerSentEventsStreamParser: @unchecked Sendable {
             return ([], nil)
         }
         
-        // The stream must then be parsed by reading everything line by line, with a U+000D CARRIAGE RETURN U+000A LINE FEED (CRLF) character pair, a single U+000A LINE FEED (LF) character not preceded by a U+000D CARRIAGE RETURN (CR) character, and a single U+000D CARRIAGE RETURN (CR) character not followed by a U+000A LINE FEED (LF) character being the ways in which a line can end.
-        var previousCharacter: UInt8 = 0
-        var lineBeginningIndex = 0
+        var lineBeginningIndex = streamData.startIndex
         var lines: [Data] = []
-        
-        for i in 0..<streamData.count {
-            let currentChar = streamData[i]
-            if currentChar == lf {
-                // The description above basically says that "if the char is LF - it's end if line, regardless what precedes or follows it.
-                // But if previous chat was CR we should exclude that, too
-                let lineEndIndex = previousCharacter == cr ? i - 1 : i
-                lines.append(streamData.subdata(in: lineBeginningIndex..<lineEndIndex))
+
+        // A CR ends the line immediately. Only swallow the LF of a CRLF pair,
+        // which may arrive in the next chunk.
+        for i in streamData.indices {
+            let byte = streamData[i]
+            if byte == lf && previousWasCR {
                 lineBeginningIndex = i + 1
-            } else if currentChar == cr {
-                // The description above basically says that "CR is not end of line only if followed by LF"
-                // So we skip CR to make sure that the next one is not LF
-            } else if previousCharacter == cr {
-                // The char is not CR or LF, but the previous char was CR, so it was the end of line
-                lines.append(streamData.subdata(in: lineBeginningIndex..<i-1))
-                lineBeginningIndex = i
-            } else {
-                // The char is not CR or LF, and the previous one is not either
-                // Simply skipping
+            } else if byte == cr || byte == lf {
+                lines.append(streamData.subdata(in: lineBeginningIndex..<i))
+                lineBeginningIndex = i + 1
             }
-            
-            previousCharacter = currentChar
+            previousWasCR = byte == cr
         }
-        
-        if lineBeginningIndex < streamData.count {
-            return (lines, streamData.subdata(in: lineBeginningIndex..<streamData.count))
-        } else {
-            return (lines, nil)
-        }
+
+        let remainder = lineBeginningIndex..<streamData.endIndex
+        return (lines, remainder.isEmpty ? nil : streamData.subdata(in: remainder))
     }
-    
+
     private func parseLine(lineData: Data) throws {
         // If the line is empty (a blank line)
         // - Dispatch the event
