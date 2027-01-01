@@ -69,11 +69,12 @@ final class StreamingSessionIntegrationTests: XCTestCase {
     }
     
     private func testCompleteCalledAfterAllEvents() -> Bool {
-        let urlSession = urlSessionFactory.urlSession
-        let dataTask = DataTaskMock()
-        urlSession.dataTask = dataTask
+        _ = streamingSession
         let cancellable = streamingSession.makeSession()
+        
+        let urlSession = urlSessionFactory.urlSession
         let urlSessionDelegate = urlSession.delegate!
+        let dataTask = DataTaskMock()
         
         DispatchQueue.global().async {
             // urlSession delegate methods are usually called on arbitrary queue
@@ -86,7 +87,7 @@ final class StreamingSessionIntegrationTests: XCTestCase {
                 urlSessionDelegate.urlSession(urlSession, dataTask: dataTask, didReceive: doneEvent)
                 
                 DispatchQueue.global().async {
-                    urlSessionDelegate.urlSession(urlSession, task: dataTask, didCompleteWithError: nil)
+                    urlSession.delegate!.urlSession(urlSession, task: DataTaskMock(), didCompleteWithError: nil)
                 }
             }
         }

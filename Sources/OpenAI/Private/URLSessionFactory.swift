@@ -11,65 +11,30 @@ import FoundationNetworking
 #endif
 
 protocol URLSessionFactory: Sendable {
-    func makeSession(for request: URLRequest, delegate: URLSessionDataDelegateProtocol) -> DataTaskPerformingURLSession
+    func makeUrlSession(delegate: URLSessionDataDelegateProtocol) -> URLSessionProtocol
 }
 
 struct FoundationURLSessionFactory: URLSessionFactory {
-    // Keep libcurl's multi handle alive even when the last active stream is cancelled.
-    static let shared = FoundationURLSessionFactory()
-
-    #if canImport(FoundationNetworking)
-    private let forwarder = SharedStreamingDelegate()
-    private let session: URLSession
-
-    init(configuration: URLSessionConfiguration = .default) {
-        session = URLSession(configuration: configuration, delegate: forwarder, delegateQueue: nil)
-    }
-
-    func makeSession(for request: URLRequest, delegate: URLSessionDataDelegateProtocol) -> DataTaskPerformingURLSession {
-        let task = session.dataTask(with: request) as URLSessionDataTask
-        forwarder.register(delegate, for: task)
-        return DataTaskPerformingURLSession(sharedSessionTask: task)
-    }
-    #else
-    func makeSession(for request: URLRequest, delegate: URLSessionDataDelegateProtocol) -> DataTaskPerformingURLSession {
+    func makeUrlSession(delegate: URLSessionDataDelegateProtocol) -> any URLSessionProtocol {
         let forwarder = URLSessionDataDelegateForwarder(target: delegate)
-        let session = URLSession(configuration: .default, delegate: forwarder, delegateQueue: nil)
-        return DataTaskPerformingURLSession(urlRequest: request, urlSession: session)
+        return URLSession(configuration: .default, delegate: forwarder, delegateQueue: nil)
     }
+}
+
+/// The factory that streams use in production.
+func makeDefaultURLSessionFactory() -> URLSessionFactory {
+    #if canImport(FoundationNetworking)
+    // TEMPORARY WORKAROUND for https://github.com/MacPaw/OpenAI/issues/437
+    //
+    // On Linux, tearing down a URLSession can crash the process inside FoundationNetworking's `_MultiHandle`,
+    // even when its data task was cancelled first. All streams share one session that is never invalidated,
+    // so its libcurl multi handle stays alive.
+    //
+    // Proposed upstream fix: https://github.com/swiftlang/swift-corelibs-foundation/pull/5491
+    // Once that fix is verified on every supported Linux runtime, delete LinuxURLSessionFactory.swift and
+    // return `FoundationURLSessionFactory()` here too, which restores a dedicated session per stream.
+    return LinuxURLSessionFactory.shared
+    #else
+    return FoundationURLSessionFactory()
     #endif
 }
-
-#if canImport(FoundationNetworking)
-private final class SharedStreamingDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
-    private let lock = NSLock()
-    private var delegates: [Int: URLSessionDataDelegateProtocol] = [:]
-
-    func register(_ delegate: URLSessionDataDelegateProtocol, for task: URLSessionTask) {
-        lock.withLock { delegates[task.taskIdentifier] = delegate }
-    }
-
-    private func delegate(for task: URLSessionTask) -> URLSessionDataDelegateProtocol? {
-        lock.withLock { delegates[task.taskIdentifier] }
-    }
-
-    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-        let delegate = lock.withLock { delegates.removeValue(forKey: task.taskIdentifier) }
-        delegate?.urlSession(session, task: task, didCompleteWithError: error)
-    }
-
-    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
-        delegate(for: dataTask)?.urlSession(session, dataTask: dataTask, didReceive: data)
-    }
-
-    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse, completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void) {
-        guard let delegate = delegate(for: dataTask) else { return completionHandler(.cancel) }
-        delegate.urlSession(session, dataTask: dataTask, didReceive: response, completionHandler: completionHandler)
-    }
-
-    func urlSession(_ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge, completionHandler: @escaping @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
-        guard let delegate = delegate(for: task) else { return completionHandler(.performDefaultHandling, nil) }
-        delegate.urlSession(session, didReceive: challenge, completionHandler: completionHandler)
-    }
-}
-#endif

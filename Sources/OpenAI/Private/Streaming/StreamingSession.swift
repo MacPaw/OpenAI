@@ -34,7 +34,7 @@ final class StreamingSession<Interpreter: StreamInterpreter>: NSObject, Identifi
     private var errorData = Data()
 
     init(
-        urlSessionFactory: URLSessionFactory = FoundationURLSessionFactory.shared,
+        urlSessionFactory: URLSessionFactory = makeDefaultURLSessionFactory(),
         urlRequest: URLRequest,
         interpreter: Interpreter,
         sslDelegate: SSLDelegateProtocol?,
@@ -58,7 +58,8 @@ final class StreamingSession<Interpreter: StreamInterpreter>: NSObject, Identifi
     }
     
     func makeSession() -> PerformableSession & InvalidatableSession {
-        urlSessionFactory.makeSession(for: urlRequest, delegate: self)
+        let urlSession = urlSessionFactory.makeUrlSession(delegate: self)
+        return DataTaskPerformingURLSession(urlRequest: urlRequest, urlSession: urlSession)
     }
     
     func urlSession(_ session: any URLSessionProtocol, task: any URLSessionTaskProtocol, didCompleteWithError error: (any Error)?) {
