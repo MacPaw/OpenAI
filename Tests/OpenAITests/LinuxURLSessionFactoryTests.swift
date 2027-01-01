@@ -68,16 +68,19 @@ final class LinuxURLSessionFactoryTests: XCTestCase {
 
     func testCompletedStreamReleasesItsDelegate() {
         weak var releasedDelegate: StreamDelegate?
+        // A caller can keep the cancellation handle after the stream ends. It must not keep the callbacks alive.
+        var heldRequest: CancellableRequest?
 
         func runStream() {
             let delegate = StreamDelegate()
             releasedDelegate = delegate
             let stream = startStream("completed", delegate: delegate)
+            heldRequest = SessionInvalidator(session: stream)
             wait(for: [delegate.receivedChunk(1)], timeout: 5)
             StreamProtocol.finish(url("completed"))
             wait(for: [delegate.completed], timeout: 5)
             XCTAssertNil(delegate.error)
-            stream.finishTasksAndInvalidate()
+            stream.invalidateAndCancel()
         }
         runStream()
 
@@ -86,7 +89,9 @@ final class LinuxURLSessionFactoryTests: XCTestCase {
             predicate: NSPredicate { _, _ in releasedDelegate == nil },
             object: nil
         )
-        wait(for: [released], timeout: 5)
+        withExtendedLifetime(heldRequest) {
+            wait(for: [released], timeout: 5)
+        }
 
         // The shared session outlives the stream.
         let next = StreamDelegate()

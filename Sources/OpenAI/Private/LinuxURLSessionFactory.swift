@@ -33,9 +33,11 @@ struct LinuxURLSessionFactory: URLSessionFactory {
 private final class SharedURLSessionStream: URLSessionProtocol, @unchecked Sendable {
     private let session: URLSession
     private let router: StreamDelegateRouter
-    private let delegate: URLSessionDataDelegateProtocol
 
     private let lock = NSLock()
+    /// Held only until the stream's task starts. From then on the router owns it and releases it on completion, so
+    /// a cancellation handle that is kept after the stream ends does not retain the callbacks.
+    private var delegate: URLSessionDataDelegateProtocol?
     private var tasks: [URLSessionDataTask] = []
     private var isCancelled = false
 
@@ -47,7 +49,9 @@ private final class SharedURLSessionStream: URLSessionProtocol, @unchecked Senda
 
     func dataTask(with request: URLRequest) -> URLSessionDataTaskProtocol {
         let task = session.dataTask(with: request) as URLSessionDataTask
-        router.register(delegate, for: task)
+        if let delegate = takeDelegate() {
+            router.register(delegate, for: task)
+        }
         return track(task)
     }
 
@@ -69,6 +73,13 @@ private final class SharedURLSessionStream: URLSessionProtocol, @unchecked Senda
 
     func finishTasksAndInvalidate() {
         // The tasks finish by themselves, and the shared session has to stay open.
+    }
+
+    private func takeDelegate() -> URLSessionDataDelegateProtocol? {
+        lock.lock()
+        defer { lock.unlock() }
+        defer { delegate = nil }
+        return delegate
     }
 
     private func track(_ task: URLSessionDataTask) -> URLSessionDataTask {
