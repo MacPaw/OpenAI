@@ -174,6 +174,47 @@ final class ChatStreamResultTests: XCTestCase {
         XCTAssertNil(audio.expiresAt)
     }
     
+    func testDecodeScaleServiceTier() throws {
+        let jsonString = """
+            {
+                "id": "some_id",
+                "object": "chat.completion.chunk",
+                "created": 1677652288,
+                "model": "gpt-4",
+                "choices": [],
+                "service_tier": "scale"
+            }
+            """
+        
+        let result = try decode(jsonString)
+        XCTAssertEqual(result.serviceTier, .scale)
+    }
+    
+    func testDecodeUsageWithCachedTokensOnly() throws {
+        let jsonString = """
+            {
+                "id": "some_id",
+                "object": "chat.completion.chunk",
+                "created": 1677652288,
+                "model": "deepseek-chat",
+                "choices": [],
+                "usage": {
+                    "prompt_tokens": 60,
+                    "completion_tokens": 40,
+                    "total_tokens": 100,
+                    "prompt_tokens_details": {
+                        "cached_tokens": 12
+                    }
+                }
+            }
+            """
+        
+        let usage = try XCTUnwrap(decode(jsonString).usage)
+        XCTAssertEqual(usage.totalTokens, 100)
+        XCTAssertEqual(usage.promptTokensDetails?.cachedTokens, 12)
+        XCTAssertNil(usage.promptTokensDetails?.audioTokens)
+    }
+    
     private func decode(_ jsonString: String) throws -> ChatStreamResult {
         let jsonData = jsonString.data(using: .utf8)!
         return try decoder.decode(ChatStreamResult.self, from: jsonData)

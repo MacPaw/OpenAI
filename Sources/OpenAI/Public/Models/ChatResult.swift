@@ -20,14 +20,14 @@ public struct ChatResult: Codable, Equatable, Sendable {
     /// The object type, which is always `chat.completion`.
     public let object: String
 
-    /// Specifies the latency tier to use for processing the request. This parameter is relevant for customers subscribed to the scale tier service:
-    /// - If set to 'auto', and the Project is Scale tier enabled, the system will utilize scale tier credits until they are exhausted.
-    /// - If set to 'auto', and the Project is not Scale tier enabled, the request will be processed using the default service tier with a lower uptime SLA and no latency guarentee.
-    /// - If set to 'default', the request will be processed using the default service tier with a lower uptime SLA and no latency guarentee.
-    /// - If set to 'flex', the request will be processed with the Flex Processing service tier. [Learn more](https://platform.openai.com/docs/guides/flex-processing).
+    /// Specifies the processing type used for serving the request.
+    /// - If set to 'auto', then the request will be processed with the service tier configured in the Project settings. Unless otherwise configured, the Project will use 'default'.
+    /// - If set to 'default', then the request will be processed with the standard pricing and performance for the selected model.
+    /// - If set to '[flex](https://developers.openai.com/api/docs/guides/flex-processing)', then the request will be processed with the Flex Processing service tier.
+    /// - To opt-in to [Fast mode](https://developers.openai.com/api/docs/guides/fast-mode) at the request level, include the `service_tier=fast` or `service_tier=priority` parameter for Responses or Chat Completions. The response will show `service_tier=priority` regardless of if you specify `service_tier=fast` or `priority` in your request.
     /// - When not set, the default behavior is 'auto'.
     ///
-    /// When this parameter is set, the response body will include the `service_tier` utilized.
+    /// When the `service_tier` parameter is set, the response body will include the `service_tier` value based on the processing mode actually used to serve the request. This response value may be different from the value set in the parameter.
     public let serviceTier: ServiceTier?
 
     /// This fingerprint represents the backend configuration that the model runs with.
@@ -36,6 +36,7 @@ public struct ChatResult: Codable, Equatable, Sendable {
     ///
     /// Note: Even though [API Reference - The chat completion object - system_fingerprint](https://platform.openai.com/docs/api-reference/chat/object#chat/object-system_fingerprint) declares the type as non-optional `string` - the response object may not contain the value, so we have had to make it optional `String?` in the Swift type.
     /// See https://github.com/MacPaw/OpenAI/issues/331 for more details on such a case
+    @available(*, deprecated, message: "The OpenAI API marks system_fingerprint as deprecated.")
     public let systemFingerprint: String?
 
     /// A list of chat completion choices. Can be more than one if `n` is greater than 1.
@@ -43,7 +44,15 @@ public struct ChatResult: Codable, Equatable, Sendable {
 
     /// Usage statistics for the completion request.
     public let usage: Self.CompletionUsage?
-    
+
+    /// Set of 16 key-value pairs that can be attached to an object. This can be useful for storing additional information about the object in a structured format, and querying for objects via API or the dashboard.
+    ///
+    /// Keys are strings with a maximum length of 64 characters. Values are strings with a maximum length of 512 characters.
+    public let metadata: [String: String]?
+
+    /// Moderation results for the request input and generated output, if moderated completions were requested.
+    public let moderation: Moderation?
+
     /// Following are fields that are not part of OpenAI API Reference, but are present in responses from other providers
     ///
     /// Perplexity
@@ -60,10 +69,12 @@ public struct ChatResult: Codable, Equatable, Sendable {
         case serviceTier = "service_tier"
         case systemFingerprint = "system_fingerprint"
         case usage
+        case metadata
+        case moderation
         case citations
     }
     
-    init(id: String, created: Int, model: String, object: String, serviceTier: ServiceTier? = nil, systemFingerprint: String? = nil, choices: [Choice], usage: Self.CompletionUsage? = nil, citations: [String]? = nil) {
+    init(id: String, created: Int, model: String, object: String, serviceTier: ServiceTier? = nil, systemFingerprint: String? = nil, choices: [Choice], usage: Self.CompletionUsage? = nil, metadata: [String: String]? = nil, moderation: Moderation? = nil, citations: [String]? = nil) {
         self.id = id
         self.created = created
         self.model = model
@@ -72,6 +83,8 @@ public struct ChatResult: Codable, Equatable, Sendable {
         self.systemFingerprint = systemFingerprint
         self.choices = choices
         self.usage = usage
+        self.metadata = metadata
+        self.moderation = moderation
         self.citations = citations
     }
     
@@ -89,6 +102,17 @@ public struct ChatResult: Codable, Equatable, Sendable {
         // For example, whem model's response is not a content, but `refusal`
         // See: https://github.com/MacPaw/OpenAI/issues/338 for more details
         self.usage = try? container.decodeIfPresent(ChatResult.CompletionUsage.self, forKey: .usage)
+        // Other providers may send these fields in another shape, so a mismatch doesn't fail the whole response.
+        do {
+            self.metadata = try container.decodeIfPresent([String: String].self, forKey: .metadata)
+        } catch is DecodingError {
+            self.metadata = nil
+        }
+        do {
+            self.moderation = try container.decodeIfPresent(Moderation.self, forKey: .moderation)
+        } catch is DecodingError {
+            self.moderation = nil
+        }
         self.citations = try container.decodeIfPresent([String].self, forKey: .citations)
     }
     
@@ -99,7 +123,9 @@ public struct ChatResult: Codable, Equatable, Sendable {
         public let logprobs: Self.ChoiceLogprobs?
         /// A chat completion message generated by the model.
         public let message: Self.Message
-        /// The reason the model stopped generating tokens. This will be stop if the model hit a natural `stop` point or a provided stop sequence, `length` if the maximum number of tokens specified in the request was reached, `content_filter` if content was omitted due to a flag from our content filters, `tool_calls` if the model called a tool, or `function_call` (deprecated) if the model called a function.
+        /// The reason the model stopped generating tokens. This will be `stop` if the model hit a natural stop point or a provided stop sequence, `length` if the maximum number of tokens specified in the request was reached, `content_filter` if content was omitted due to a flag from our content filters, `tool_calls` if the model called a tool, or `function_call` (deprecated) if the model called a function.
+        ///
+        /// Read the [Model Spec](https://model-spec.openai.com/2025-12-18.html) for more.
         public let finishReason: String
         
         public struct Message: Codable, Equatable, Sendable {
@@ -109,14 +135,13 @@ public struct ChatResult: Codable, Equatable, Sendable {
             public let refusal: String?
             /// The role of the author of this message.
             public let role: String
-            /// Annotations for the message, when applicable, as when using the web search tool.
-            /// Web search tool: https://platform.openai.com/docs/guides/tools-web-search?api-mode=chat
+            /// Annotations for the message, when applicable, as when using the [web search tool](https://developers.openai.com/api/docs/guides/tools-web-search).
             ///
             /// This field is declared non-optional in OpenAI API reference, but to not make breaking changes for our users that use this SDK for other providers like DeepSeek, made it optional for now
             /// See https://github.com/MacPaw/OpenAI/issues/293
             public let annotations: [Annotation]?
             /// If the audio output modality is requested, this object contains data about the audio response from the model.
-            /// [Learn more](https://platform.openai.com/docs/guides/audio)
+            /// [Learn more](https://developers.openai.com/api/docs/guides/audio).
             public let audio: Audio?
             /// The tool calls generated by the model, such as function calls.
             ///
@@ -189,10 +214,10 @@ public struct ChatResult: Codable, Equatable, Sendable {
                 /// their byte representations must be combined to generate the correct text
                 /// representation. Can be `null` if there is no bytes representation for the token.
                 public let bytes: [Int]?
-                /// The log probability of this token.
+                /// The log probability of this token, if it is within the top 20 most likely tokens. Otherwise, the value `-9999.0` is used to signify that the token is very unlikely.
                 public let logprob: Double
                 /// List of the most likely tokens and their log probability, at this token position.
-                /// In rare cases, there may be fewer than the number of requested `top_logprobs` returned.
+                /// The number of entries may be fewer than the requested `top_logprobs`.
                 public let topLogprobs: [TopLogprob]
 
                 public struct TopLogprob: Codable, Equatable, Sendable {
@@ -202,7 +227,7 @@ public struct ChatResult: Codable, Equatable, Sendable {
                     /// A list of integers representing the UTF-8 bytes representation of the token.
                     /// Useful in instances where characters are represented by multiple tokens and their byte representations must be combined to generate the correct text representation. Can be `null` if there is no bytes representation for the token.
                     public let bytes: [Int]?
-                    /// The log probability of this token.
+                    /// The log probability of this token, if it is within the top 20 most likely tokens. Otherwise, the value `-9999.0` is used to signify that the token is very unlikely.
                     public let logprob: Double
                 }
 
@@ -241,7 +266,7 @@ public struct ChatResult: Codable, Equatable, Sendable {
         public let totalTokens: Int
         /// Breakdown of tokens used in the prompt.
         public let promptTokensDetails: PromptTokensDetails?
-        /// Breakdown of tokens used in the completion.
+        /// Breakdown of tokens used in a completion.
         public let completionTokensDetails: CompletionTokensDetails?
 
         public init(
@@ -260,26 +285,30 @@ public struct ChatResult: Codable, Equatable, Sendable {
 
         public struct PromptTokensDetails: Codable, Equatable, Sendable {
             /// Audio input tokens present in the prompt.
-            public let audioTokens: Int
+            public let audioTokens: Int?
             /// Cached tokens present in the prompt.
-            public let cachedTokens: Int
+            public let cachedTokens: Int?
+            /// Text input tokens present in the prompt.
+            public let textTokens: Int?
+            /// Image input tokens present in the prompt.
+            public let imageTokens: Int?
+            /// The unadjusted number of prompt tokens written to cache.
+            public let cacheWriteTokens: Int?
 
             enum CodingKeys: String, CodingKey {
                 case audioTokens = "audio_tokens"
                 case cachedTokens = "cached_tokens"
+                case textTokens = "text_tokens"
+                case imageTokens = "image_tokens"
+                case cacheWriteTokens = "cache_write_tokens"
             }
 
             public init(audioTokens: Int, cachedTokens: Int) {
                 self.audioTokens = audioTokens
                 self.cachedTokens = cachedTokens
-            }
-
-            public init(from decoder: any Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                let parsingOptions = decoder.userInfo[.parsingOptions] as? ParsingOptions ?? []
-                // OpenAI-compatible providers (e.g. DeepSeek, Gemini) often send only one of these fields.
-                self.audioTokens = try container.decodeInt(forKey: .audioTokens, parsingOptions: parsingOptions)
-                self.cachedTokens = try container.decodeInt(forKey: .cachedTokens, parsingOptions: parsingOptions)
+                self.textTokens = nil
+                self.imageTokens = nil
+                self.cacheWriteTokens = nil
             }
         }
 
@@ -288,8 +317,10 @@ public struct ChatResult: Codable, Equatable, Sendable {
             public let acceptedPredictionTokens: Int?
             /// Audio output tokens generated by the model.
             public let audioTokens: Int?
-            /// Tokens generated by the model for reasoning. Only present for reasoning models.
+            /// Tokens generated by the model for reasoning.
             public let reasoningTokens: Int?
+            /// Text output tokens generated by the model.
+            public let textTokens: Int?
             /// When using Predicted Outputs, the number of tokens in the prediction that did not appear in the completion.
             /// However, like reasoning tokens, these tokens are still counted in the total completion tokens for purposes of billing, output, and context window limits.
             public let rejectedPredictionTokens: Int?
@@ -303,6 +334,7 @@ public struct ChatResult: Codable, Equatable, Sendable {
                 self.acceptedPredictionTokens = acceptedPredictionTokens
                 self.audioTokens = audioTokens
                 self.reasoningTokens = reasoningTokens
+                self.textTokens = nil
                 self.rejectedPredictionTokens = rejectedPredictionTokens
             }
 
@@ -310,6 +342,7 @@ public struct ChatResult: Codable, Equatable, Sendable {
                 case acceptedPredictionTokens = "accepted_prediction_tokens"
                 case audioTokens = "audio_tokens"
                 case reasoningTokens = "reasoning_tokens"
+                case textTokens = "text_tokens"
                 case rejectedPredictionTokens = "rejected_prediction_tokens"
             }
         }
@@ -320,6 +353,56 @@ public struct ChatResult: Codable, Equatable, Sendable {
             case totalTokens = "total_tokens"
             case promptTokensDetails = "prompt_tokens_details"
             case completionTokensDetails = "completion_tokens_details"
+        }
+    }
+
+    /// Moderation results or errors for the request input and generated output.
+    public struct Moderation: Codable, Equatable, Sendable {
+        /// Moderation for the request input.
+        public let input: Outcome
+        /// Moderation for the generated output.
+        public let output: Outcome
+
+        public enum Outcome: Codable, Equatable, Sendable {
+            /// Successful moderation results for the request input or generated output.
+            case results(Results)
+            /// An error produced while attempting moderation.
+            case error(Components.Schemas.ModerationErrorBody)
+
+            private enum CodingKeys: String, CodingKey {
+                case type
+            }
+
+            public init(from decoder: any Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                let type = try container.decode(String.self, forKey: .type)
+                switch type {
+                case "moderation_results":
+                    self = .results(try Results(from: decoder))
+                case "error":
+                    self = .error(try Components.Schemas.ModerationErrorBody(from: decoder))
+                default:
+                    throw DecodingError.dataCorruptedError(forKey: .type, in: container, debugDescription: "Unknown moderation type: \(type)")
+                }
+            }
+
+            public func encode(to encoder: any Encoder) throws {
+                switch self {
+                case .results(let results):
+                    try results.encode(to: encoder)
+                case .error(let error):
+                    try error.encode(to: encoder)
+                }
+            }
+        }
+
+        public struct Results: Codable, Equatable, Sendable {
+            /// The object type, which is always `moderation_results`.
+            public let type: String
+            /// The moderation model used to generate the results.
+            public let model: String
+            /// A list of moderation results.
+            public let results: [Components.Schemas.ModerationResultBody]
         }
     }
 }

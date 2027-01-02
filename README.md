@@ -363,8 +363,15 @@ print(result.choices.first?.message.content ?? "")
       - totalTokens : 63
       ▿ promptTokensDetails : Optional<PromptTokensDetails>
         ▿ some : PromptTokensDetails
-          - audioTokens : 0
-          - cachedTokens : 0
+          ▿ audioTokens : Optional<Int>
+            - some : 0
+          ▿ cachedTokens : Optional<Int>
+            - some : 0
+          - textTokens : nil
+          - imageTokens : nil
+          - cacheWriteTokens : nil
+  - metadata : nil
+  - moderation : nil
   - citations : nil
 ```
 

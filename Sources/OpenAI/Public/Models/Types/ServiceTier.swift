@@ -13,4 +13,6 @@ public enum ServiceTier: String, Codable, Hashable, Sendable, CaseIterable {
     case flexTier = "flex"
     case onDemand = "on_demand"
     case priority = "priority"
+    case scale = "scale"
+    case fast = "fast"
 }
