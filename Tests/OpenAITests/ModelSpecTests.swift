@@ -24,6 +24,15 @@ class ModelSpecTests: XCTestCase {
         }
     }
 
+    func testChatCompletionsAudioModels() {
+        let models = Model.allModels(satisfying: .init(supportedEndpoints: [.chatCompletions]))
+
+        XCTAssertTrue(models.contains(.gpt_audio_1_5))
+        XCTAssertTrue(models.contains(.gpt_audio_mini))
+        XCTAssertFalse(models.contains("gpt-4o-audio-preview"))
+        XCTAssertFalse(models.contains("gpt-4o-mini-audio-preview"))
+    }
+
     func testAllModelsStillIncludesModelsWithoutSpec() {
         let responses = Model.allModels(satisfying: .init(supportedEndpoints: [.responses]))
         XCTAssertTrue(responses.contains(.gpt5))

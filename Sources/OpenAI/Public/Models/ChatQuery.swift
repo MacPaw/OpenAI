@@ -158,7 +158,7 @@ public struct ChatQuery: Equatable, Codable, Streamable, Sendable {
     ///
     /// Most models are capable of generating text, which is the default: `["text"]`.
     ///
-    /// The gpt-4o-audio-preview model can also be used to [generate audio](https://platform.openai.com/docs/guides/audio). To request that this model generate both text and audio responses, you can use: `["text", "audio"]`
+    /// The gpt-audio-1.5 model can also be used to [generate audio](https://platform.openai.com/docs/guides/audio). To request that this model generate both text and audio responses, you can use: `["text", "audio"]`
     public var modalities: [Self.ChatCompletionModalities]?
     
     public init(

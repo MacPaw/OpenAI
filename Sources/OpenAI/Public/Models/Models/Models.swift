@@ -129,6 +129,7 @@ public extension Model {
     static let gpt4_o_mini = "gpt-4o-mini"
 
     /// `gpt-4o-mini-audio-preview`, this is a preview release of the smaller GPT-4o Audio mini model. It's designed to input audio or create audio outputs via the REST API.
+    @available(*, deprecated, message: "gpt-4o-mini-audio-preview was shut down on May 7th, 2026. Recommended replacement: gpt-audio-mini")
     static let gpt_4o_mini_audio_preview = "gpt-4o-mini-audio-preview"
 
     // MARK: - Audio models
@@ -325,7 +326,7 @@ public extension Model {
             // flagship
             .gpt5, .gpt5_mini, .gpt5_nano, .gpt5_chat, .gpt5_1, .gpt5_1_chat_latest, .gpt4_1, .gpt4_o, .chatgpt_4o_latest,
             // cost-optimized
-            .gpt4_1_mini, .gpt4_1_nano, .gpt4_o_mini, .gpt_4o_mini_audio_preview,
+            .gpt4_1_mini, .gpt4_1_nano, .gpt4_o_mini,
             // tool-specific
             .gpt_4o_search_preview, .gpt_4o_mini_search_preview,
             // audio

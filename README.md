@@ -749,6 +749,8 @@ openAI.audioTranslations(query: query) { result in
 let result = try await openAI.audioTranslations(query: query)
 ```
 
+Review [Audio Documentation](https://platform.openai.com/docs/api-reference/audio) for more info.
+
 ### Audio input and output with Chat Completions
 
 Models like `gpt-audio-1.5` take audio as input and answer with spoken audio in a single Chat Completions call, so a separate transcription → chat → speech pipeline is not needed.
@@ -855,8 +857,6 @@ let nextTurn = ChatQuery(
 Once `expiresAt` has passed the id is rejected, so keep the transcript around and send it as a text assistant message instead.
 
 Audio tokens are reported separately in `result.usage` — `promptTokensDetails.audioTokens` and `completionTokensDetails.audioTokens`.
-
-Review [Audio Documentation](https://platform.openai.com/docs/api-reference/audio) for more info.
 
 ## Structured Outputs
 
