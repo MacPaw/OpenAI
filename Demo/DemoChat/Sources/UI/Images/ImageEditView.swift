@@ -12,7 +12,7 @@ import OpenAI
 public struct ImageEditView: View {
     @ObservedObject var store: ImageStore
 
-    @State private var maxPhotos = 2
+    private let maxPhotos = 2
     @State private var selectedPhotoItems: [PhotosPickerItem] = []
     @State private var selectedImages: [UIImage] = []
 
@@ -27,8 +27,8 @@ public struct ImageEditView: View {
     @State private var isLoading: Bool = false
     @State private var errorMessage: String?
 
-    @State private var selectedModel: Model = .gpt_image_1
-    private let models: [Model] = [.gpt_image_1, .dall_e_2]
+    @State private var selectedModel: Model = .gpt_image_2_5_sunburst
+    private let models: [Model] = [.gpt_image_2_5_sunburst, .gpt_image_2_5_flare, .gpt_image_2]
 
     public init(store: ImageStore) {
         self.store = store
@@ -146,18 +146,6 @@ public struct ImageEditView: View {
                     }
                 }
                 .disabled(prompt.isEmpty || selectedImages.isEmpty || isLoading)
-            }
-        }
-        .onChange(of: selectedModel) { _, newModel in
-            switch newModel {
-            case .gpt_image_1:
-                selectedPhotoItems = []
-                selectedImages = []
-                maxPhotos = 2
-            default:
-                selectedPhotoItems = []
-                selectedImages = []
-                maxPhotos = 1
             }
         }
         .onChange(of: selectedMaskItem) { _, newMaskItem in

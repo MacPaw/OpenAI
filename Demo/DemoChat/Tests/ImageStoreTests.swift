@@ -19,7 +19,7 @@ struct ImageStoreTests {
 
         let body = try #require(mock.lastBody)
         let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
-        #expect(json["model"] as? String == "gpt-image-1.5")
+        #expect(json["model"] as? String == "gpt-image-2.5-sunburst")
         #expect(json["prompt"] as? String == "A puppy")
         #expect(json["n"] as? Int == n)
         #expect(json["size"] as? String == size.rawValue)

@@ -253,7 +253,9 @@ public extension Model {
     static let dall_e_3 = "dall-e-3"
     @available(*, deprecated, message: "gpt-image-1 was shut down. Use Model.gpt_image_2_5_sunburst or Model.gpt_image_2_5_flare.")
     static let gpt_image_1 = "gpt-image-1"
+    @available(*, deprecated, message: "gpt-image-1-mini was shut down. Use Model.gpt_image_2_5_sunburst or Model.gpt_image_2_5_flare.")
     static let gpt_image_1_mini = "gpt-image-1-mini"
+    @available(*, deprecated, message: "gpt-image-1.5 was shut down. Use Model.gpt_image_2_5_sunburst or Model.gpt_image_2_5_flare.")
     static let gpt_image_1_5 = "gpt-image-1.5"
     static let gpt_image_2 = "gpt-image-2"
     static let gpt_image_2_5_sunburst = "gpt-image-2.5-sunburst"

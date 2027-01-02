@@ -9,6 +9,9 @@ For the package’s compatibility policy, see [API stability](CONTRIBUTING.md#ap
 ### Added
 - `AudioTranscriptionResult.usage` decodes the `usage` object returned with `json` transcriptions as token usage or duration usage, and is `nil` when the response has none. ([#525](https://github.com/MacPaw/OpenAI/pull/525))
 
+### Deprecated
+- For image generation, replace `Model.gpt_image_1_mini` and `Model.gpt_image_1_5` with `Model.gpt_image_2_5_sunburst` or `Model.gpt_image_2_5_flare`. ([#522](https://github.com/MacPaw/OpenAI/issues/522))
+
 ### Fixed
 - `EmbeddingsResult` now honors `ParsingOptions`: under `.fillRequiredFieldIfKeyNotFound` / `.fillRequiredFieldIfValueNotFound` (such as `ParsingOptions.relaxed`) a missing or `null` `usage` decodes as zero token counts, missing counts inside `usage` as `0`, a missing `object` as `"list"` and a missing `model` as `""`, instead of failing the whole embeddings call on OpenAI-compatible providers that omit them. Decoding without parsing options is unchanged.
 - `ResponseObject.usage` now honors `ParsingOptions` when decoding `input_tokens_details.cached_tokens` and `cache_write_tokens`. Under `.fillRequiredFieldIfKeyNotFound` / `.fillRequiredFieldIfValueNotFound` (such as `ParsingOptions.relaxed`), a missing or `null` count becomes `0` instead of failing the whole response. Without parsing options, those fields stay required. Responses streaming now passes the client's parsing options into its decoder, as chat streaming already did.
