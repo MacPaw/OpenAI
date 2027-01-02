@@ -12,6 +12,7 @@ import SwiftUI
 struct APIProvidedView: View {
     @Binding var configuration: DemoAPIConfiguration
     @Binding var githubToken: String
+    @Binding var isShowingAPIConfigModal: Bool
     @StateObject var chatStore: ChatStore
     @StateObject var imageStore: ImageStore
     @StateObject var assistantStore: AssistantStore
@@ -24,10 +25,12 @@ struct APIProvidedView: View {
         configuration: Binding<DemoAPIConfiguration>,
         sdkConfiguration: OpenAI.Configuration,
         githubToken: Binding<String>,
+        isShowingAPIConfigModal: Binding<Bool>,
         idProvider: @escaping () -> String
     ) {
         self._configuration = configuration
         self._githubToken = githubToken
+        self._isShowingAPIConfigModal = isShowingAPIConfigModal
 
         let client = APIProvidedView.makeClient(
             configuration: sdkConfiguration
@@ -77,7 +80,8 @@ struct APIProvidedView: View {
             miscStore: miscStore,
             responsesStore: responsesStore,
             filesStore: filesStore,
-            mcpToolsStore: mcpToolsStore
+            mcpToolsStore: mcpToolsStore,
+            isShowingAPIConfigModal: $isShowingAPIConfigModal
         )
         .environment(\.apiProvider, configuration.provider)
         .onAppear {

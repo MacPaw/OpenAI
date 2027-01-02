@@ -43,13 +43,13 @@ struct DemoApp: App {
                         configuration: configuration,
                         sdkConfiguration: sdkConfiguration,
                         githubToken: githubTokenBinding,
+                        isShowingAPIConfigModal: $isShowingAPIConfigModal,
                         idProvider: idProvider
                     )
                 } else {
                     Button("Configure an API provider") { isShowingAPIConfigModal = true }
                 }
             }
-            .environment(\.showAPIConfiguration, { isShowingAPIConfigModal = true })
             #if os(iOS)
             .fullScreenCover(isPresented: $isShowingAPIConfigModal) {
                 APIKeyModalView(

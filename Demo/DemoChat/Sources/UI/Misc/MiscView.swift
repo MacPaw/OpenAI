@@ -12,20 +12,29 @@ public struct MiscView: View {
     @ObservedObject var chatStore: ChatStore
     @ObservedObject var assistantStore: AssistantStore
     @ObservedObject var filesStore: FilesStore
-    @Environment(\.showAPIConfiguration) private var showAPIConfiguration
+    @Binding var isShowingAPIConfigModal: Bool
     
-    public init(store: MiscStore, chatStore: ChatStore, assistantStore: AssistantStore, filesStore: FilesStore) {
+    public init(
+        store: MiscStore,
+        chatStore: ChatStore,
+        assistantStore: AssistantStore,
+        filesStore: FilesStore,
+        isShowingAPIConfigModal: Binding<Bool> = .constant(false)
+    ) {
         self.store = store
         self.chatStore = chatStore
         self.assistantStore = assistantStore
         self.filesStore = filesStore
+        self._isShowingAPIConfigModal = isShowingAPIConfigModal
     }
     
     public var body: some View {
         NavigationStack {
             List {
                 Section(header: Text("Configuration")) {
-                    Button("API Configuration", action: showAPIConfiguration)
+                    Button("API Configuration") {
+                        isShowingAPIConfigModal = true
+                    }
                 }
                 Section(header: Text("Models")) {
                     NavigationLink("List Models", destination: ListModelsView(store: store))

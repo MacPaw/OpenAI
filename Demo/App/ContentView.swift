@@ -17,6 +17,7 @@ struct ContentView: View {
     @ObservedObject var responsesStore: ResponsesStore
     @ObservedObject var filesStore: FilesStore
     @ObservedObject var mcpToolsStore: MCPToolsStore
+    @Binding var isShowingAPIConfigModal: Bool
     
     @State private var selectedTab = 0
     @Environment(\.apiProvider) private var apiProvider
@@ -60,7 +61,8 @@ struct ContentView: View {
                 store: miscStore,
                 chatStore: chatStore,
                 assistantStore: assistantStore,
-                filesStore: filesStore
+                filesStore: filesStore,
+                isShowingAPIConfigModal: $isShowingAPIConfigModal
             )
             .tabItem {
                 Label("Misc", systemImage: "ellipsis")
