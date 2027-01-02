@@ -34,7 +34,7 @@ final class StreamingSession<Interpreter: StreamInterpreter>: NSObject, Identifi
     private var errorData = Data()
 
     init(
-        urlSessionFactory: URLSessionFactory = FoundationURLSessionFactory(),
+        urlSessionFactory: URLSessionFactory = makeDefaultURLSessionFactory(),
         urlRequest: URLRequest,
         interpreter: Interpreter,
         sslDelegate: SSLDelegateProtocol?,
